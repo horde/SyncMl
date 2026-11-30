@@ -23,7 +23,7 @@ license:
   uri: http://www.horde.org/licenses/lgpl21
 dependencies:
   required:
-    php: ^7.4 || ^8
+    php: ^8.2
     composer:
       horde/date: ^3
       horde/icalendar: ^3
@@ -37,3 +37,4 @@ dependencies:
       horde/auth: ^3
       horde/core: ^3
 vendor: horde
+keywords: []

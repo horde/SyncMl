@@ -1,10 +1,11 @@
 <?php
+
 /**
  * The Horde_SyncMl_Device_Sync4JMozilla:: class provides functionality that is
  * specific to the Sync4JMozilla Plugin. See
  * http://sourceforge.net/projects/sync4jmozilla/
  *
- * Copyright 2007-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2007-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -32,8 +33,8 @@ class Horde_SyncMl_Device_Sync4JMozilla extends Horde_SyncMl_Device
      */
     public function convertServer2Client($content, $contentType, $database)
     {
-        list($content, $contentType, $encodingType) =
-            parent::convertServer2Client($content, $contentType, $database);
+        [$content, $contentType, $encodingType]
+            = parent::convertServer2Client($content, $contentType, $database);
 
 
         /* The plugin does currently not handle lines that are both folded
@@ -44,14 +45,14 @@ class Horde_SyncMl_Device_Sync4JMozilla extends Horde_SyncMl_Device
          */
 
         if (preg_match_all('/\r\n[^:]*ENCODING=QUOTED-PRINTABLE[^:]*:.*?=\r\n.*?[^=](?=\r\n)/mis', $content, $m)) {
-            foreach($m[0] as $v) {
+            foreach ($m[0] as $v) {
                 /* Remove line folding */
-                $content = str_replace($v,str_replace("=\r\n", '', $v), $content);
+                $content = str_replace($v, str_replace("=\r\n", '', $v), $content);
             }
         }
         $l = "\noutput converted for client ($contentType):\n" . $content . "\n";
         $GLOBALS['backend']->logFile(Horde_SyncMl_Backend::LOGFILE_DATA, $l);
 
-        return array($content, $contentType, $encodingType);
+        return [$content, $contentType, $encodingType];
     }
 }

@@ -1,9 +1,10 @@
 <?php
+
 /**
  * The Horde_SyncMl_Device_Nokia:: class provides functionality that is
  * specific to the Nokia SyncML clients.
  *
- * Copyright 2005-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2005-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -24,22 +25,27 @@ class Horde_SyncMl_Device_Nokia extends Horde_SyncMl_Device
      */
     public function convertClient2Server($content, $contentType)
     {
-        list($content, $contentType) =
-            parent::convertClient2Server($content, $contentType);
+        [$content, $contentType]
+            = parent::convertClient2Server($content, $contentType);
 
         /* At least the Nokia E series seems to prefix category values with
          * X-, see bugs #6849 and #7824. */
         $di = $GLOBALS['backend']->state->deviceInfo;
         if ($di->Mod[0] == 'E') {
-            $content = preg_replace('/(\r\n|\r|\n)CATEGORIES:X-/',
-                                    '\1CATEGORIES:', $content, 1);
+            $content = preg_replace(
+                '/(\r\n|\r|\n)CATEGORIES:X-/',
+                '\1CATEGORIES:',
+                $content,
+                1
+            );
         }
 
         $GLOBALS['backend']->logFile(
             Horde_SyncMl_Backend::LOGFILE_DATA,
-            "\nInput converted for server ($contentType):\n$content\n");
+            "\nInput converted for server ($contentType):\n$content\n"
+        );
 
-        return array($content, $contentType);
+        return [$content, $contentType];
     }
 
     /**
@@ -64,18 +70,22 @@ class Horde_SyncMl_Device_Nokia extends Horde_SyncMl_Device
     {
         $database = $GLOBALS['backend']->normalize($database);
 
-        list($content, $contentType, $encodingType) =
-            parent::convertServer2Client($content, $contentType, $database);
+        [$content, $contentType, $encodingType]
+            = parent::convertServer2Client($content, $contentType, $database);
 
-        $content = preg_replace('/(\r\n|\r|\n)PHOTO;ENCODING=b[^:]*:(.+?)(\r\n|\r|\n)/',
-                                '\1PHOTO;ENCODING=BASE64:\1\2\1\1',
-                                $content, 1);
+        $content = preg_replace(
+            '/(\r\n|\r|\n)PHOTO;ENCODING=b[^:]*:(.+?)(\r\n|\r|\n)/',
+            '\1PHOTO;ENCODING=BASE64:\1\2\1\1',
+            $content,
+            1
+        );
 
         $GLOBALS['backend']->logFile(
             Horde_SyncMl_Backend::LOGFILE_DATA,
-            "\nOutput converted for client ($contentType):\n$content\n");
+            "\nOutput converted for client ($contentType):\n$content\n"
+        );
 
-        return array($content, $contentType, null);
+        return [$content, $contentType, null];
     }
 
     public function handleTasksInCalendar()

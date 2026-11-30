@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The Horde_SyncMl_Device:: class provides functionality that is potentially
  * (client) device dependant.
@@ -10,7 +11,7 @@
  * the client, the Source/LocURI of the device request might be sufficent to
  * identify it.
  *
- * Copyright 2005-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2005-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -43,7 +44,9 @@ class Horde_SyncMl_Device
 
         if (empty($driver) || $driver == 'none' || $driver == 'default') {
             $GLOBALS['backend']->logMessage(
-                'Using default device class', 'DEBUG');
+                'Using default device class',
+                'DEBUG'
+            );
             return new Horde_SyncMl_Device();
         }
 
@@ -73,16 +76,16 @@ class Horde_SyncMl_Device
         $database = $GLOBALS['backend']->normalize($database);
 
         /* Use some wild guessings. */
-        if (strpos($database, 'contact') !== false ||
-            strpos($database, 'card') !== false) {
+        if (strpos($database, 'contact') !== false
+            || strpos($database, 'card') !== false) {
             return 'text/x-vcard';
-        } elseif (strpos($database, 'note') !== false ||
-                  strpos($database, 'snote') !== false ||
-                  strpos($database, 'memo') !== false) {
+        } elseif (strpos($database, 'note') !== false
+                  || strpos($database, 'snote') !== false
+                  || strpos($database, 'memo') !== false) {
             return 'text/plain';
-        } elseif (strpos($database, 'task') !== false ||
-                  strpos($database, 'cal') !== false ||
-                  strpos($database, 'event') !== false) {
+        } elseif (strpos($database, 'task') !== false
+                  || strpos($database, 'cal') !== false
+                  || strpos($database, 'event') !== false) {
             return 'text/calendar';
         }
     }
@@ -126,17 +129,17 @@ class Horde_SyncMl_Device
         $database = $GLOBALS['backend']->normalize($serverSyncURI);
 
         /* No information in DevInf, use some wild guessings. */
-        if (strpos($database, 'contact') !== false ||
-            strpos($database, 'card') !== false) {
+        if (strpos($database, 'contact') !== false
+            || strpos($database, 'card') !== false) {
             return 'text/x-vcard';
-        } elseif (strpos($database, 'note') !== false ||
-                  strpos($database, 'snote') !== false ||
-                  strpos($database, 'memo') !== false) {
+        } elseif (strpos($database, 'note') !== false
+                  || strpos($database, 'snote') !== false
+                  || strpos($database, 'memo') !== false) {
             // SyncML conformance suite expects this rather than text/x-vnote
             return 'text/plain';
-        } elseif (strpos($database, 'task') !== false ||
-                  strpos($database, 'cal') !== false ||
-                  strpos($database, 'event') !== false) {
+        } elseif (strpos($database, 'task') !== false
+                  || strpos($database, 'cal') !== false
+                  || strpos($database, 'event') !== false) {
             return 'text/calendar';
         }
     }
@@ -161,13 +164,18 @@ class Horde_SyncMl_Device
     {
         $GLOBALS['backend']->logFile(
             Horde_SyncMl_Backend::LOGFILE_DATA,
-            "\nInput received from client ($contentType):\n$content\n");
+            "\nInput received from client ($contentType):\n$content\n"
+        );
 
         // Always remove client UID. UID will be seperately passed in XML.
-        $content = preg_replace('/(\r\n|\r|\n)UID:.*?(\r\n|\r|\n)/',
-                                '\1', $content, 1);
+        $content = preg_replace(
+            '/(\r\n|\r|\n)UID:.*?(\r\n|\r|\n)/',
+            '\1',
+            $content,
+            1
+        );
 
-        return array($content, $contentType);
+        return [$content, $contentType];
     }
 
     /**
@@ -197,20 +205,26 @@ class Horde_SyncMl_Device
         $GLOBALS['backend']->logFile(
             Horde_SyncMl_Backend::LOGFILE_DATA,
             "\nOutput received from backend ($contentType):\n" . $content
-            . "\n");
+            . "\n"
+        );
 
         /* Always remove server UID. UID will be seperately passed in XML. */
-        $content = preg_replace('/(\r\n|\r|\n)UID:.*?(\r\n|\r|\n)/',
-                                '\1', $content, 1);
+        $content = preg_replace(
+            '/(\r\n|\r|\n)UID:.*?(\r\n|\r|\n)/',
+            '\1',
+            $content,
+            1
+        );
 
         if ($this->useLocalTime()) {
             $content = preg_replace_callback(
                 '/\d{8}T\d{6}Z/',
-                array($this, '_convertUTC2LocalTime'),
-                $content);
+                [$this, '_convertUTC2LocalTime'],
+                $content
+            );
         }
 
-        return array($content, $contentType, null);
+        return [$content, $contentType, null];
     }
 
     /**

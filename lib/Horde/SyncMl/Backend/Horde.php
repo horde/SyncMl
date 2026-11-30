@@ -1,8 +1,9 @@
 <?php
+
 /**
  * SyncML Backend for the Horde Application framework.
  *
- * Copyright 2005-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2005-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you did not
  * receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -52,7 +53,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
         if ($this->_backendMode == Horde_SyncMl_Backend::MODE_TEST) {
             /* After a session the user gets automatically logged out, so we
              * have to login again. */
-            $GLOBALS['registry']->setAuth($this->_user, array());
+            $GLOBALS['registry']->setAuth($this->_user, []);
         }
     }
 
@@ -64,9 +65,11 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
      * @param integer $backendMode  The backend mode, one of the
      *                              Horde_SyncMl_Backend::MODE_* constants.
      */
-    public function sessionStart($syncDeviceID, $sessionId,
-                                 $backendMode = Horde_SyncMl_Backend::MODE_SERVER)
-    {
+    public function sessionStart(
+        $syncDeviceID,
+        $sessionId,
+        $backendMode = Horde_SyncMl_Backend::MODE_SERVER
+    ) {
         $this->_backendMode = $backendMode;
         $this->_syncDeviceID = $syncDeviceID;
         $this->_sessionId = md5($syncDeviceID . $sessionId);
@@ -94,15 +97,15 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
     {
         global $registry;
 
-        $results = array(
-            'adds' => array(),
-            'mods' => array(),
-            'dels' => array());
+        $results = [
+            'adds' => [],
+            'mods' => [],
+            'dels' => []];
 
-        $map = array(
+        $map = [
             'adds' => 'add',
             'dels' => 'delete',
-            'mods' => 'modify');
+            'mods' => 'modify'];
 
         $database = $this->normalize($databaseURI);
 
@@ -112,22 +115,26 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
         } catch (Horde_Exception $e) {
             $this->logMessage(
                 sprintf(
-                    ' %s getChanges() failed during _fastSync: %s', $database, $e->getMessage()),
-                'ERR');
+                    ' %s getChanges() failed during _fastSync: %s',
+                    $database,
+                    $e->getMessage()
+                ),
+                'ERR'
+            );
         }
 
-        $add_ts = array();
+        $add_ts = [];
         foreach (array_keys($results) as $type) {
             foreach ($changes[$map[$type]] as $suid) {
                 // Only server needs to check for client sent entries:
                 if ($this->_backendMode != Horde_SyncMl_Backend::MODE_SERVER) {
                     switch ($type) {
-                    case 'adds':
-                        $id = 0;
-                        break;
-                    case 'mods':
-                    case 'dels':
-                        $id = $suid;
+                        case 'adds':
+                            $id = 0;
+                            break;
+                        case 'mods':
+                        case 'dels':
+                            $id = $suid;
                     }
                     $results[$type][$suid] = $id;
                     continue;
@@ -135,7 +142,10 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
 
                 try {
                     $change_ts = $registry->{$database}->getActionTimestamp(
-                        $suid, $map[$type], Horde_SyncMl_Backend::getParameter($databaseURI, 'source'));
+                        $suid,
+                        $map[$type],
+                        Horde_SyncMl_Backend::getParameter($databaseURI, 'source')
+                    );
                 } catch (Horde_Exception $e) {
                     $this->logMessage($e->getMessage(), 'ERR');
                     return;
@@ -159,7 +169,9 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
                     // Change was done by us upon request of client.  Don't
                     // mirror that back to the client.
                     $this->logMessage(
-                        "Added to server from client: $suid ignored", 'DEBUG');
+                        "Added to server from client: $suid ignored",
+                        'DEBUG'
+                    );
                     continue;
                 }
 
@@ -168,12 +180,16 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
                     $cuid = $this->_getCuid($database, $suid);
                     if (empty($cuid) && $type == 'mods') {
                         $this->logMessage(
-                            "Unable to create change for server id $suid: client id not found in map, adding instead.", 'WARN');
+                            "Unable to create change for server id $suid: client id not found in map, adding instead.",
+                            'WARN'
+                        );
                         $results['adds'][$suid] = 0;
                         continue;
                     } elseif (empty($cuid) && $type == 'dels') {
-                         $this->logMessage(
-                            "Unable to create delete for server id $suid: client id not found in map", 'WARN');
+                        $this->logMessage(
+                            "Unable to create delete for server id $suid: client id not found in map",
+                            'WARN'
+                        );
                         continue;
                     } else {
                         $id = $cuid;
@@ -192,10 +208,10 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
     {
         global $registry;
 
-        $results = array(
-            'adds' => array(),
-            'dels' => array(),
-            'mods' => array());
+        $results = [
+            'adds' => [],
+            'dels' => [],
+            'mods' => []];
 
         $database = $this->normalize($databaseURI);
 
@@ -213,17 +229,22 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
                     $start .= '000000';
                 }
                 $start = new Horde_Date($start);
-                $this->logMessage('Slow-syncing all events starting from ' . (string)$start, 'DEBUG');
+                $this->logMessage('Slow-syncing all events starting from ' . (string) $start, 'DEBUG');
                 $data = $registry->{$database}->listUids(
-                            Horde_SyncMl_Backend::getParameter($databaseURI, 'source'), $start);
+                    Horde_SyncMl_Backend::getParameter($databaseURI, 'source'),
+                    $start
+                );
             } else {
                 $data = $registry->{$database}->listUids(
-                            Horde_SyncMl_Backend::getParameter($databaseURI, 'source'));
+                    Horde_SyncMl_Backend::getParameter($databaseURI, 'source')
+                );
             }
         } catch (Horde_Exception $e) {
             $this->logMessage(
                 "$database/list or $database/listBy failed while retrieving server additions:"
-                    . $e->getMessage(), 'ERR');
+                    . $e->getMessage(),
+                'ERR'
+            );
             return;
         }
 
@@ -238,7 +259,9 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
             $cuid = $this->_getCuid($database, $suid);
             if ($cuid) {
                 $this->logMessage(
-                    "Added to server from client during SlowSync: $suid ignored", 'DEBUG');
+                    "Added to server from client during SlowSync: $suid ignored",
+                    'DEBUG'
+                );
                 continue;
             }
 
@@ -246,7 +269,8 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
                 $add_ts  = $registry->{$database}->getActionTimestamp(
                     $suid,
                     'add',
-                    Horde_SyncMl_Backend::getParameter($databaseURI, 'source'));
+                    Horde_SyncMl_Backend::getParameter($databaseURI, 'source')
+                );
             } catch (Horde_Exception $e) {
                 $this->logMessage($e->getMessage(), 'ERR');
                 return;
@@ -260,7 +284,9 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
                 continue;
             }
             $this->logMessage(
-                "Adding to client from db $database, server id $suid", 'DEBUG');
+                "Adding to client from db $database, server id $suid",
+                'DEBUG'
+            );
 
             $results['adds'][$suid] = 0;
         }
@@ -285,9 +311,14 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
      *
      * @return boolean true
      */
-    public function getServerChanges($databaseURI, $from_ts, $to_ts, &$adds, &$mods,
-                              &$dels)
-    {
+    public function getServerChanges(
+        $databaseURI,
+        $from_ts,
+        $to_ts,
+        &$adds,
+        &$mods,
+        &$dels
+    ) {
         global $registry;
 
         $slowsync = $from_ts == 0;
@@ -327,7 +358,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
     {
         // Hotfix hack to work around differing function signatures for
         // export methods in each database. See Bug: 13394
-        $parameters = array($suid, $contentType);
+        $parameters = [$suid, $contentType];
         $database = $this->normalize($databaseURI);
         if ($database == 'contacts') {
             $parameters[] = null;
@@ -336,7 +367,9 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
 
         try {
             return $GLOBALS['registry']->call(
-                $database . '/export', $parameters);
+                $database . '/export',
+                $parameters
+            );
         } catch (Horde_Exception $e) {
             return PEAR::raiseError($e->getMessage());
         }
@@ -364,21 +397,27 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
         try {
             $suid = $registry->call(
                 $database . '/import',
-                array($content,
-                      $contentType,
-                      Horde_SyncMl_Backend::getParameter($databaseURI, 'source')));
+                [$content,
+                    $contentType,
+                    Horde_SyncMl_Backend::getParameter($databaseURI, 'source')]
+            );
 
             $suid = is_array($suid) ? $suid[0] : $suid;
             $this->logMessage(
-                "Added to server db $database client id $cuid -> server id $suid", 'DEBUG');
+                "Added to server db $database client id $cuid -> server id $suid",
+                'DEBUG'
+            );
             $ts = $registry->call(
                 $database . '/getActionTimestamp',
-                array($suid,
-                      'add',
-                      Horde_SyncMl_Backend::getParameter($databaseURI, 'source')));
+                [$suid,
+                    'add',
+                    Horde_SyncMl_Backend::getParameter($databaseURI, 'source')]
+            );
             if (!$ts) {
                 $this->logMessage(
-                    "Unable to find addition timestamp for server id $suid at $ts", 'ERR');
+                    "Unable to find addition timestamp for server id $suid at $ts",
+                    'ERR'
+                );
             }
             // Only server needs to do a cuid<->suid map
             if ($this->_backendMode == Horde_SyncMl_Backend::MODE_SERVER) {
@@ -435,18 +474,23 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
 
         // Entry exists: replace current one.
         try {
-            $ok = $registry->call($database . '/replace',
-                                  array($suid, $content, $contentType));
+            $ok = $registry->call(
+                $database . '/replace',
+                [$suid, $content, $contentType]
+            );
         } catch (Horde_Exception $e) {
             return PEAR::raiseError($e->getMessage());
         }
         $this->logMessage(
-            "Replaced in server db $database client id $cuid -> server id $suid", 'DEBUG');
+            "Replaced in server db $database client id $cuid -> server id $suid",
+            'DEBUG'
+        );
         $ts = $registry->call(
             $database . '/getActionTimestamp',
-            array($suid,
-                  'modify',
-                  Horde_SyncMl_Backend::getParameter($databaseURI,'source')));
+            [$suid,
+                'modify',
+                Horde_SyncMl_Backend::getParameter($databaseURI, 'source')]
+        );
         // Only server needs to do a cuid<->suid map
         if ($this->_backendMode == Horde_SyncMl_Backend::MODE_SERVER) {
             $this->createUidMap($database, $cuid, $suid, $ts);
@@ -487,15 +531,19 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
         }
 
         try {
-            $registry->call($database. '/delete', array($suid));
+            $registry->call($database . '/delete', [$suid]);
         } catch (Horde_Exception $e) {
             return false;
         }
 
         $this->logMessage(
-            "Deleted in server db $database client id $cuid -> server id $suid", 'DEBUG');
-        $ts = $registry->call($database . '/getActionTimestamp',
-                              array($suid, 'delete'));
+            "Deleted in server db $database client id $cuid -> server id $suid",
+            'DEBUG'
+        );
+        $ts = $registry->call(
+            $database . '/getActionTimestamp',
+            [$suid, 'delete']
+        );
         // We can't remove the mapping entry as we need to keep the timestamp
         // information.
         // Only server needs to do a cuid<->suid map
@@ -520,7 +568,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
         $auth = $GLOBALS['injector']
             ->getInstance('Horde_Core_Factory_Auth')
             ->create()
-            ->authenticate($username, array('password' => $password))
+            ->authenticate($username, ['password' => $password])
             ? $GLOBALS['registry']->getAuth()
             : false;
 
@@ -567,13 +615,15 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
      * @param string $serverAnchorNext  The anchor as used internally by the
      *                                  server.
      */
-    public function writeSyncAnchors($databaseURI, $clientAnchorNext,
-                              $serverAnchorNext)
-    {
+    public function writeSyncAnchors(
+        $databaseURI,
+        $clientAnchorNext,
+        $serverAnchorNext
+    ) {
         $database = $this->normalize($databaseURI);
 
-        $values = array($clientAnchorNext, $serverAnchorNext,
-                        $this->_syncDeviceID, $database, $this->_user);
+        $values = [$clientAnchorNext, $serverAnchorNext,
+            $this->_syncDeviceID, $database, $this->_user];
         if (!$this->readSyncAnchors($databaseURI)) {
             $query = 'INSERT INTO horde_syncml_anchors '
                 . '(syncml_clientanchor, syncml_serveranchor, '
@@ -608,15 +658,16 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
             . 'FROM horde_syncml_anchors '
             . 'WHERE syncml_syncpartner = ? AND syncml_db = ? AND '
             . 'syncml_uid = ?';
-        $values = array($this->_syncDeviceID, $database, $this->_user);
+        $values = [$this->_syncDeviceID, $database, $this->_user];
         try {
             if ($res = $this->_db->selectOne($query, $values)) {
-                return array(
+                return [
                     $res['syncml_clientanchor'],
-                    $res['syncml_serveranchor']
-                );
+                    $res['syncml_serveranchor'],
+                ];
             }
-        } catch (Horde_Db_Exception $e) {}
+        } catch (Horde_Db_Exception $e) {
+        }
 
         return false;
     }
@@ -634,7 +685,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
         $query = 'SELECT syncml_syncpartner, syncml_db, syncml_clientanchor, '
             . 'syncml_serveranchor FROM horde_syncml_anchors '
             . 'WHERE syncml_uid = ?';
-        $values = array($user);
+        $values = [$user];
         return $this->_db->selectAll($query, $values);
     }
 
@@ -654,7 +705,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
     public function removeAnchor($user, $device = null, $database = null)
     {
         $query = 'DELETE FROM horde_syncml_anchors WHERE syncml_uid = ?';
-        $values = array($user);
+        $values = [$user];
         if (strlen($device)) {
             $query .= ' AND syncml_syncpartner = ?';
             $values[] = $device;
@@ -683,7 +734,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
     public function removeMaps($user, $device = null, $database = null)
     {
         $query = 'DELETE FROM horde_syncml_map WHERE syncml_uid = ?';
-        $values = array($user);
+        $values = [$user];
         if (strlen($device)) {
             $query .= ' AND syncml_syncpartner = ?';
             $values[] = $device;
@@ -719,8 +770,8 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
     {
         $database = $this->normalize($databaseURI);
 
-        $values = array($suid, (int)$timestamp, $this->_syncDeviceID,
-                        $database, $this->_user, $cuid);
+        $values = [$suid, (int) $timestamp, $this->_syncDeviceID,
+            $database, $this->_user, $cuid];
         // Check if entry exists. If not insert, otherwise update.
         if (!$this->_getSuid($databaseURI, $cuid)) {
             $query = 'INSERT INTO horde_syncml_map '
@@ -754,7 +805,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
         $query = 'SELECT syncml_suid FROM horde_syncml_map '
             . 'WHERE syncml_syncpartner = ? AND syncml_db = ? AND '
             . 'syncml_uid = ? AND syncml_cuid = ?';
-        $values = array($this->_syncDeviceID, $database, $this->_user, $cuid);
+        $values = [$this->_syncDeviceID, $database, $this->_user, $cuid];
         return $this->_db->selectValue($query, $values);
     }
 
@@ -776,7 +827,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
         $query = 'SELECT syncml_cuid FROM horde_syncml_map '
             . 'WHERE syncml_syncpartner = ? AND syncml_db = ? AND '
             . 'syncml_uid = ? AND syncml_suid = ?';
-        $values = array($this->_syncDeviceID, $database, $this->_user, $suid);
+        $values = [$this->_syncDeviceID, $database, $this->_user, $suid];
         return $this->_db->selectValue($query, $values);
     }
 
@@ -807,7 +858,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
         $query = 'SELECT syncml_timestamp FROM horde_syncml_map '
             . 'WHERE syncml_syncpartner = ? AND syncml_db = ? AND '
             . 'syncml_uid = ? AND syncml_suid = ?';
-        $values = array($this->_syncDeviceID, $database, $this->_user, $suid);
+        $values = [$this->_syncDeviceID, $database, $this->_user, $suid];
         return $this->_db->selectValue($query, $values);
     }
 
@@ -828,7 +879,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
         $query = 'DELETE FROM horde_syncml_map '
             . 'WHERE syncml_syncpartner = ? AND syncml_db = ? AND '
             . 'syncml_uid = ?';
-        $values = array($this->_syncDeviceID, $database, $this->_user);
+        $values = [$this->_syncDeviceID, $database, $this->_user];
         $this->_db->delete($query, $values);
     }
 
@@ -855,7 +906,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
         parent::logMessage($message, $priority);
 
         // Logging to Horde log:
-        Horde::log($message, $priority, array('file' => $trace['file'], 'line' => $trace['line']));
+        Horde::log($message, $priority, ['file' => $trace['file'], 'line' => $trace['line']]);
     }
 
     /**
@@ -888,7 +939,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
             $GLOBALS['registry']->removeUser($user);
         }
 
-        $auth->addUser($user, array('password' => $pwd));
+        $auth->addUser($user, ['password' => $pwd]);
     }
 
     /**
@@ -904,7 +955,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
          * user data. */
         $GLOBALS['conf']['auth']['admins'][] = $user;
 
-        $GLOBALS['registry']->setAuth($user, array());
+        $GLOBALS['registry']->setAuth($user, []);
     }
 
     /**
@@ -923,7 +974,7 @@ class Horde_SyncMl_Backend_Horde extends Horde_SyncMl_Backend
 
         /* We need to be logged in to call removeUserData, otherwise we run
          * into permission issues. */
-        $GLOBALS['registry']->setAuth($this->_user, array());
+        $GLOBALS['registry']->setAuth($this->_user, []);
 
         print "\nCleaning up: removing test user data and test user...";
         $registry->removeUser($this->_user);

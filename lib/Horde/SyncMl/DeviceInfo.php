@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Horde_SyncMl_DeviceInfo represents a device information set according to the
  * SyncML specification.
@@ -10,7 +11,7 @@
  * The current implementation should handle all DevInf 1.1 DTD elements
  * except <DSMem> entries.
  *
- * Copyright 2005-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2005-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -89,7 +90,7 @@ class Horde_SyncMl_DeviceInfo
      *
      * @var array
      */
-    public $DataStores = array();
+    public $DataStores = [];
 
     /**
      * Multidimensional array that specifies the content type capabilities of

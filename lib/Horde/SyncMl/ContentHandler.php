@@ -1,4 +1,5 @@
 <?php
+
 /**
  * There is one global object used by SyncML:
  * 1) $GLOBALS['backend']
@@ -15,7 +16,7 @@
  *   location exist. If so, the replace should replace this value rather than
  *   create a new one as a duplicate.
  *
- * Copyright 2003-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2003-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -32,7 +33,7 @@ class Horde_SyncMl_ContentHandler
      *
      * @var array
      */
-    protected $_Stack = array();
+    protected $_Stack = [];
 
     /**
      * @var string
@@ -89,7 +90,7 @@ class Horde_SyncMl_ContentHandler
      */
     public function process($request, $contentType, $respURI = null)
     {
-        $isWBXML = $contentType =='application/vnd.syncml+wbxml';
+        $isWBXML = $contentType == 'application/vnd.syncml+wbxml';
         $this->_respURI = $respURI;
 
         /* Catch any errors/warnings/notices that may get thrown while
@@ -103,8 +104,11 @@ class Horde_SyncMl_ContentHandler
             /* XML code. */
 
             /* try to extract charset from XML text */
-            if (preg_match('/^\s*<\?xml[^>]*encoding\s*=\s*"([^"]*)"/i',
-                           $request, $m)) {
+            if (preg_match(
+                '/^\s*<\?xml[^>]*encoding\s*=\s*"([^"]*)"/i',
+                $request,
+                $m
+            )) {
                 $charset = $m[1];
             } else {
                 $charset = 'UTF-8';
@@ -129,15 +133,15 @@ class Horde_SyncMl_ContentHandler
 
             /* Here we go: fire off events: */
             if (!xml_parse($parser, $request)) {
-                $s = sprintf('XML error: %s at line %d',
-                             xml_error_string(xml_get_error_code($parser)),
-                             xml_get_current_line_number($parser));
+                $s = sprintf(
+                    'XML error: %s at line %d',
+                    xml_error_string(xml_get_error_code($parser)),
+                    xml_get_current_line_number($parser)
+                );
                 $GLOBALS['backend']->logMessage($s, 'ERR');
-                xml_parser_free($parser);
                 return new PEAR_Error($s);
             }
 
-            xml_parser_free($parser);
 
         } else {
             /* The decoder works like the parser in the XML code above: It
@@ -196,7 +200,7 @@ class Horde_SyncMl_ContentHandler
      */
     protected function _startElement($parser, $tag, $attributes)
     {
-        list($uri, $name) = $this->_splitURI($tag);
+        [$uri, $name] = $this->_splitURI($tag);
         $this->startElement($uri, $name, $attributes);
     }
 
@@ -213,7 +217,7 @@ class Horde_SyncMl_ContentHandler
      */
     protected function _endElement($parser, $tag)
     {
-        list($uri, $name) = $this->_splitURI($tag);
+        [$uri, $name] = $this->_splitURI($tag);
         $this->endElement($uri, $name);
     }
 
@@ -225,7 +229,7 @@ class Horde_SyncMl_ContentHandler
         $parts = explode(':', $tag);
         $name = array_pop($parts);
         $uri = implode(':', $parts);
-        return array($uri, $name);
+        return [$uri, $name];
     }
 
     /**
@@ -248,20 +252,20 @@ class Horde_SyncMl_ContentHandler
             $this->_currentCommand->startElement($uri, $element, $attrs);
         } else {
             switch (count($this->_Stack)) {
-            case 2:
-                 // <SyncBody>: do nothing yet
-                 break;
-            case 3:
-                // new Command:
-                // <SyncML><SyncBody><[Command]>
-                $this->_currentCommand = &Horde_SyncMl_Command::factory($element,$this->_xmlWriter);
-                $this->_currentCommand->startElement($uri, $element, $attrs);
-                break;
-            default:
-                // pass on to current command handler:
-                // <SyncML><SyncBody><Command><...>
-                $this->_currentCommand->startElement($uri, $element, $attrs);
-                break;
+                case 2:
+                    // <SyncBody>: do nothing yet
+                    break;
+                case 3:
+                    // new Command:
+                    // <SyncML><SyncBody><[Command]>
+                    $this->_currentCommand = &Horde_SyncMl_Command::factory($element, $this->_xmlWriter);
+                    $this->_currentCommand->startElement($uri, $element, $attrs);
+                    break;
+                default:
+                    // pass on to current command handler:
+                    // <SyncML><SyncBody><Command><...>
+                    $this->_currentCommand->startElement($uri, $element, $attrs);
+                    break;
             }
         }
     }
@@ -278,40 +282,40 @@ class Horde_SyncMl_ContentHandler
         // header or body?
         if ($this->_Stack[1] == 'SyncHdr') {
             switch (count($this->_Stack)) {
-            case 2:
-                // </SyncHdr> end of header
-                $this->handleHeader($this->_currentCommand);
-                if ($this->debug) {
-                    var_dump($this->_currentCommand);
-                }
-                unset($this->_currentCommand);
-                break;
-            default:
-                // pass on to command handler:
-                $this->_currentCommand->endElement($uri, $element);
-                break;
+                case 2:
+                    // </SyncHdr> end of header
+                    $this->handleHeader($this->_currentCommand);
+                    if ($this->debug) {
+                        var_dump($this->_currentCommand);
+                    }
+                    unset($this->_currentCommand);
+                    break;
+                default:
+                    // pass on to command handler:
+                    $this->_currentCommand->endElement($uri, $element);
+                    break;
             }
         } else {
             switch (count($this->_Stack)) {
-            case 2:
-                // </SyncBody> end of SyncBody. Finish everything:
-                $this->handleEnd();
-                break;
-            case 3:
-                // </[Command]></SyncBody></SyncML>
-                // Command finished. Complete parsing and pass on to Handler
-                $this->_currentCommand->endElement($uri, $element);
-                $this->handleCommand($this->_currentCommand);
-                if ($this->debug) {
-                    var_dump($this->_currentCommand);
-                }
-                unset($this->_currentCommand);
-                break;
-            default:
-                // </...></[Command]></SyncBody></SyncML>
-                // pass on to command handler:
-                $this->_currentCommand->endElement($uri, $element);
-                break;
+                case 2:
+                    // </SyncBody> end of SyncBody. Finish everything:
+                    $this->handleEnd();
+                    break;
+                case 3:
+                    // </[Command]></SyncBody></SyncML>
+                    // Command finished. Complete parsing and pass on to Handler
+                    $this->_currentCommand->endElement($uri, $element);
+                    $this->handleCommand($this->_currentCommand);
+                    if ($this->debug) {
+                        var_dump($this->_currentCommand);
+                    }
+                    unset($this->_currentCommand);
+                    break;
+                default:
+                    // </...></[Command]></SyncBody></SyncML>
+                    // pass on to command handler:
+                    $this->_currentCommand->endElement($uri, $element);
+                    break;
             }
         }
 
@@ -368,7 +372,11 @@ class Horde_SyncMl_ContentHandler
         /* Check auth. */
         if (!$state->authenticated) {
             $auth = $GLOBALS['backend']->checkAuthentication(
-                $hdr->user, $hdr->credData, $hdr->credFormat, $hdr->credType);
+                $hdr->user,
+                $hdr->credData,
+                $hdr->credFormat,
+                $hdr->credType
+            );
             if ($auth !== false) {
                 $state->authenticated = true;
                 $statuscode = Horde_SyncMl::RESPONSE_AUTHENTICATION_ACCEPTED;
@@ -397,9 +405,13 @@ class Horde_SyncMl_ContentHandler
         $this->_xmlWriter->outputBodyStart();
 
         /* Output status for SyncHdr. */
-        $this->_xmlWriter->outputStatus('0', 'SyncHdr', $statuscode,
-                                        $state->targetURI,
-                                        $state->sourceURI);
+        $this->_xmlWriter->outputStatus(
+            '0',
+            'SyncHdr',
+            $statuscode,
+            $state->targetURI,
+            $state->sourceURI
+        );
 
         /* Debug logging string. */
         $str = 'Authenticated: ' . ($state->authenticated ? 'yes' : 'no')
@@ -422,8 +434,8 @@ class Horde_SyncMl_ContentHandler
     public function handleCommand(&$cmd)
     {
         $name = $cmd->getCommandName();
-        if ($name != 'Status' && $name != 'Map' && $name != 'Final' &&
-            $name != 'Sync' && $name != 'Results') {
+        if ($name != 'Status' && $name != 'Map' && $name != 'Final'
+            && $name != 'Sync' && $name != 'Results') {
             /* We've got to do something! This can't be the last packet. */
             $GLOBALS['message_expectresponse'] = true;
         }
@@ -452,12 +464,14 @@ class Horde_SyncMl_ContentHandler
             $GLOBALS['message_expectresponse'] = true;
         }
 
-        if (!$messageFull &&
-            count($p = $state->getPendingSyncs()) > 0) {
+        if (!$messageFull
+            && count($p = $state->getPendingSyncs()) > 0) {
             foreach ($p as $pendingSync) {
                 if (!$messageFull) {
-                   $GLOBALS['backend']->logMessage(
-                       'Continuing sync for syncType ' . $pendingSync, 'DEBUG');
+                    $GLOBALS['backend']->logMessage(
+                        'Continuing sync for syncType ' . $pendingSync,
+                        'DEBUG'
+                    );
                     $sync = &$state->getSync($pendingSync);
                     $sync->createSyncOutput($this->_xmlWriter);
                 }
@@ -470,13 +484,14 @@ class Horde_SyncMl_ContentHandler
                 $state->curSyncItem->sync->getClientLocURI(),
                 $state->curSyncItem->sync->getServerLocURI(),
                 $state->curSyncItem->sync->getServerAnchorLast(),
-                $state->curSyncItem->sync->getServerAnchorNext());
+                $state->curSyncItem->sync->getServerAnchorNext()
+            );
         }
 
         /* Don't send the final tag if we haven't sent all sync data yet. */
         if ($this->_gotFinal) {
-            if (!$messageFull &&
-                !$state->hasPendingSyncs()) {
+            if (!$messageFull
+                && !$state->hasPendingSyncs()) {
                 /* Create <Final></Final>. */
                 $this->_xmlWriter->outputFinal();
                 $GLOBALS['backend']->logMessage('Sending <Final> to client', 'DEBUG');
@@ -487,12 +502,14 @@ class Horde_SyncMl_ContentHandler
                 $state->delayedFinal = true;
             }
         } elseif ($state->delayedFinal) {
-            if (!$messageFull &&
-                !$state->hasPendingSyncs()) {
+            if (!$messageFull
+                && !$state->hasPendingSyncs()) {
                 /* Create <Final></Final>. */
                 $this->_xmlWriter->outputFinal();
                 $GLOBALS['backend']->logMessage(
-                    'Sending delayed <Final> to client', 'DEBUG');
+                    'Sending delayed <Final> to client',
+                    'DEBUG'
+                );
                 $state->delayedFinal = false;
             } else {
                 $GLOBALS['message_expectresponse'] = true;
@@ -502,9 +519,9 @@ class Horde_SyncMl_ContentHandler
         /* Create </SyncML>. Message is finished now! */
         $this->_xmlWriter->outputEnd();
 
-        if ($this->_gotFinal &&
-            !$GLOBALS['message_expectresponse'] &&
-            $state->isAllSyncsComplete()) {
+        if ($this->_gotFinal
+            && !$GLOBALS['message_expectresponse']
+            && $state->isAllSyncsComplete()) {
             /* This packet did not contain any real actions, just status and
              * map. This means we're done. The session can be closed and the
              * anchors saved for the next sync. */

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The Horde_SyncMl_Command_Replace class provides a SyncML implementation of
  * the Replace command as defined in SyncML Representation Protocol, version
@@ -6,7 +7,7 @@
  *
  * The Replace command is used to replace data on the recipient device.
  *
- * Copyright 2003-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2003-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.

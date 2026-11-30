@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The Horde_SyncMl_PropertyParameter class is used to define a single
  * parameter of a property of a data item supported by the device.
@@ -6,7 +7,7 @@
  * The contents of a property parameter can be defined by an enumeration of
  * valid values (ValEnum) or by a DataType/Size combination, or not at all.
  *
- * Copyright 2005-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2005-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.

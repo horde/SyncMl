@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The class Horde_SyncMl_Command_SyncElement stores information from the
  * <Add>, <Delete> and <Replace> elements found inside a <Sync> command.
@@ -6,7 +7,7 @@
  * Instances of this class are created during the XML parsing by
  * Horde_SyncMl_Command_Sync.
  *
- * Copyright 2005-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2005-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.

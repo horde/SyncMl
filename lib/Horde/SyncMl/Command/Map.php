@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The Horde_SyncMl_Command_Map class provides a SyncML implementation of the
  * Map command as defined in SyncML Representation Protocol, version 1.1,
@@ -6,7 +7,7 @@
  *
  * The Map command is used to update identifier maps.
  *
- * Copyright 2004-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2004-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -43,14 +44,14 @@ class Horde_SyncMl_Command_Map extends Horde_SyncMl_Command
      *
      * @var array
      */
-    protected $_mapTargets = array();
+    protected $_mapTargets = [];
 
     /**
      * Originator map item specifiers.
      *
      * @var array
      */
-    protected $_mapSources = array();
+    protected $_mapSources = [];
 
     /**
      * End element handler for the XML parser, delegated from
@@ -62,25 +63,25 @@ class Horde_SyncMl_Command_Map extends Horde_SyncMl_Command
     public function endElement($uri, $element)
     {
         switch (count($this->_stack)) {
-        case 3:
-            if ($element == 'LocURI') {
-                if ($this->_stack[1] == 'Source') {
-                    $this->_sourceLocURI = trim($this->_chars);
-                } elseif ($this->_stack[1] == 'Target') {
-                    $this->_targetLocURI = trim($this->_chars);
+            case 3:
+                if ($element == 'LocURI') {
+                    if ($this->_stack[1] == 'Source') {
+                        $this->_sourceLocURI = trim($this->_chars);
+                    } elseif ($this->_stack[1] == 'Target') {
+                        $this->_targetLocURI = trim($this->_chars);
+                    }
                 }
-            }
-            break;
+                break;
 
-        case 4:
-            if ($element == 'LocURI') {
-                if ($this->_stack[2] == 'Source') {
-                    $this->_mapSources[] = trim($this->_chars);
-                } elseif ($this->_stack[2] == 'Target') {
-                    $this->_mapTargets[] = trim($this->_chars);
+            case 4:
+                if ($element == 'LocURI') {
+                    if ($this->_stack[2] == 'Source') {
+                        $this->_mapSources[] = trim($this->_chars);
+                    } elseif ($this->_stack[2] == 'Target') {
+                        $this->_mapTargets[] = trim($this->_chars);
+                    }
                 }
-            }
-            break;
+                break;
         }
 
         parent::endElement($uri, $element);
@@ -98,20 +99,27 @@ class Horde_SyncMl_Command_Map extends Horde_SyncMl_Command
             $sync = &$state->getSync($this->_targetLocURI);
             if (!$state->authenticated) {
                 $GLOBALS['backend']->logMessage(
-                    'Not authenticated while processing <Map>', 'ERR');
+                    'Not authenticated while processing <Map>',
+                    'ERR'
+                );
             } else {
                 foreach ($this->_mapSources as $key => $source) {
-                    $sync->createUidMap($this->_targetLocURI,
-                                        $source,
-                                        $this->_mapTargets[$key]);
+                    $sync->createUidMap(
+                        $this->_targetLocURI,
+                        $source,
+                        $this->_mapTargets[$key]
+                    );
                 }
             }
         }
 
         // Create status response.
-        $this->_outputHandler->outputStatus($this->_cmdID, $this->_cmdName,
-                                            Horde_SyncMl::RESPONSE_OK,
-                                            $this->_targetLocURI,
-                                            $this->_sourceLocURI);
+        $this->_outputHandler->outputStatus(
+            $this->_cmdID,
+            $this->_cmdName,
+            Horde_SyncMl::RESPONSE_OK,
+            $this->_targetLocURI,
+            $this->_sourceLocURI
+        );
     }
 }

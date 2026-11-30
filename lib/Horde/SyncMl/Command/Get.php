@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The Horde_SyncMl_Command_Get class provides a SyncML implementation of the
  * Get command as defined in SyncML Representation Protocol, version 1.1,
@@ -8,7 +9,7 @@
  * Horde_SyncMl_Command_Get class responds to a client Get request and returns
  * the DevInf information for the SyncML server.
  *
- * Copyright 2003-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2003-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -34,9 +35,12 @@ class Horde_SyncMl_Command_Get extends Horde_SyncMl_Command
         $state = $GLOBALS['backend']->state;
 
         // Create status response.
-        $this->_outputHandler->outputStatus($this->_cmdID, $this->_cmdName,
-                                            Horde_SyncMl::RESPONSE_OK,
-                                            $state->getDevInfURI());
+        $this->_outputHandler->outputStatus(
+            $this->_cmdID,
+            $this->_cmdName,
+            Horde_SyncMl::RESPONSE_OK,
+            $state->getDevInfURI()
+        );
         if (!$state->authenticated) {
             return;
         }

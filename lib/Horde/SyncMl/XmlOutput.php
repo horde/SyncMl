@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This class creates the actual XML data and passes it on to a ContentHandler
  * for optional WBXML encoding.
@@ -11,7 +12,7 @@
  * The Horde_SyncMl_XmlOutput class takes automatically care of creating a
  * unique CmdID for each command created.
  *
- * Copyright 2006-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2006-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -162,32 +163,36 @@ class Horde_SyncMl_XmlOutput
     {
         $this->_uri = $GLOBALS['backend']->state->getURI();
 
-        $this->output->startElement($this->_uri, 'SyncML', array());
+        $this->output->startElement($this->_uri, 'SyncML', []);
     }
 
     public function outputBodyStart()
     {
-        $this->output->startElement($this->_uri, 'SyncBody', array());
+        $this->output->startElement($this->_uri, 'SyncBody', []);
     }
 
     public function outputFinal()
     {
-        $this->output->startElement($this->_uri, 'Final', array());
+        $this->output->startElement($this->_uri, 'Final', []);
         $this->output->endElement($this->_uri, 'Final');
     }
 
     public function outputEnd()
     {
-        $this->output->endElement($this->_uri, 'SyncBody', array());
-        $this->output->endElement($this->_uri, 'SyncML', array());
+        $this->output->endElement($this->_uri, 'SyncBody', []);
+        $this->output->endElement($this->_uri, 'SyncML', []);
     }
 
 
-    public function outputStatus($cmdRef, $cmd, $data,
-                         $targetRef = '', $sourceRef = '',
-                         $syncAnchorNext = '',
-                         $syncAnchorLast = '')
-    {
+    public function outputStatus(
+        $cmdRef,
+        $cmd,
+        $data,
+        $targetRef = '',
+        $sourceRef = '',
+        $syncAnchorNext = '',
+        $syncAnchorLast = ''
+    ) {
         $state = $GLOBALS['backend']->state;
         $uriMeta = $state->uriMeta;
 
@@ -257,15 +262,15 @@ class Horde_SyncMl_XmlOutput
             $this->output->startElement($uriMeta, 'Anchor');
 
             if (!empty($syncAnchorLast)) {
-              $this->output->startElement($uriMeta, 'Last');
-              $this->output->characters($syncAnchorLast);
-              $this->output->endElement($uriMeta, 'Last');
+                $this->output->startElement($uriMeta, 'Last');
+                $this->output->characters($syncAnchorLast);
+                $this->output->endElement($uriMeta, 'Last');
             }
 
             if (!empty($syncAnchorNext)) {
-              $this->output->startElement($uriMeta, 'Next');
-              $this->output->characters($syncAnchorNext);
-              $this->output->endElement($uriMeta, 'Next');
+                $this->output->startElement($uriMeta, 'Next');
+                $this->output->characters($syncAnchorNext);
+                $this->output->endElement($uriMeta, 'Next');
             }
 
             $this->output->endElement($uriMeta, 'Anchor');
@@ -322,36 +327,50 @@ class Horde_SyncMl_XmlOutput
          * new Handler. */
         $devinfoutput = $this->output->createSubHandler();
 
-        $devinfoutput->startElement($uriDevInf , 'DevInf');
-        $devinfoutput->startElement($uriDevInf , 'VerDTD');
+        $devinfoutput->startElement($uriDevInf, 'DevInf');
+        $devinfoutput->startElement($uriDevInf, 'VerDTD');
         $devinfoutput->characters($state->getVerDTD());
-        $devinfoutput->endElement($uriDevInf , 'VerDTD');
-        $devinfoutput->startElement($uriDevInf , 'Man');
+        $devinfoutput->endElement($uriDevInf, 'VerDTD');
+        $devinfoutput->startElement($uriDevInf, 'Man');
         $devinfoutput->characters('The Horde Project (http://www.horde.org/)');
-        $devinfoutput->endElement($uriDevInf , 'Man');
-        $devinfoutput->startElement($uriDevInf , 'DevID');
-        $devinfoutput->characters(isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost');
-        $devinfoutput->endElement($uriDevInf , 'DevID');
-        $devinfoutput->startElement($uriDevInf , 'DevTyp');
+        $devinfoutput->endElement($uriDevInf, 'Man');
+        $devinfoutput->startElement($uriDevInf, 'DevID');
+        $devinfoutput->characters($_SERVER['HTTP_HOST'] ?? 'localhost');
+        $devinfoutput->endElement($uriDevInf, 'DevID');
+        $devinfoutput->startElement($uriDevInf, 'DevTyp');
         $devinfoutput->characters('server');
-        $devinfoutput->endElement($uriDevInf , 'DevTyp');
+        $devinfoutput->endElement($uriDevInf, 'DevTyp');
 
         if ($state->version > 0) {
-            $devinfoutput->startElement($uriDevInf , 'SupportLargeObjs');
-            $devinfoutput->endElement($uriDevInf , 'SupportLargeObjs');
+            $devinfoutput->startElement($uriDevInf, 'SupportLargeObjs');
+            $devinfoutput->endElement($uriDevInf, 'SupportLargeObjs');
 
-            $devinfoutput->startElement($uriDevInf , 'SupportNumberOfChanges');
-            $devinfoutput->endElement($uriDevInf , 'SupportNumberOfChanges');
+            $devinfoutput->startElement($uriDevInf, 'SupportNumberOfChanges');
+            $devinfoutput->endElement($uriDevInf, 'SupportNumberOfChanges');
         }
         $this->_writeDataStore('notes', 'text/plain', '1.0', $devinfoutput);
-        $this->_writeDataStore('contacts', 'text/directory', '3.0',
-                               $devinfoutput, array('text/x-vcard' => '2.1'));
-        $this->_writeDataStore('tasks', 'text/calendar', '2.0', $devinfoutput,
-                               array('text/x-vcalendar' => '1.0'));
-        $this->_writeDataStore('calendar', 'text/calendar', '2.0',
-                               $devinfoutput,
-                               array('text/x-vcalendar' => '1.0'));
-        $devinfoutput->endElement($uriDevInf , 'DevInf');
+        $this->_writeDataStore(
+            'contacts',
+            'text/directory',
+            '3.0',
+            $devinfoutput,
+            ['text/x-vcard' => '2.1']
+        );
+        $this->_writeDataStore(
+            'tasks',
+            'text/calendar',
+            '2.0',
+            $devinfoutput,
+            ['text/x-vcalendar' => '1.0']
+        );
+        $this->_writeDataStore(
+            'calendar',
+            'text/calendar',
+            '2.0',
+            $devinfoutput,
+            ['text/x-vcalendar' => '1.0']
+        );
+        $devinfoutput->endElement($uriDevInf, 'DevInf');
 
         $this->output->opaque($devinfoutput->getOutput());
         $this->output->endElement($this->_uri, 'Data');
@@ -373,66 +392,70 @@ class Horde_SyncMl_XmlOutput
      *                                          <Tx> and <Rx>; format
      *                                          array('text/directory' => '3.0')
      */
-    protected function _writeDataStore($sourceref, $mimetype, $version, &$output,
-                             $additionaltypes = array())
-    {
+    protected function _writeDataStore(
+        $sourceref,
+        $mimetype,
+        $version,
+        &$output,
+        $additionaltypes = []
+    ) {
         $uriDevInf = $GLOBALS['backend']->state->uriDevInf;
 
-        $output->startElement($uriDevInf , 'DataStore');
-        $output->startElement($uriDevInf , 'SourceRef');
+        $output->startElement($uriDevInf, 'DataStore');
+        $output->startElement($uriDevInf, 'SourceRef');
         $output->characters($sourceref);
-        $output->endElement($uriDevInf , 'SourceRef');
+        $output->endElement($uriDevInf, 'SourceRef');
 
-        $output->startElement($uriDevInf , 'Rx-Pref');
-        $output->startElement($uriDevInf , 'CTType');
+        $output->startElement($uriDevInf, 'Rx-Pref');
+        $output->startElement($uriDevInf, 'CTType');
         $output->characters($mimetype);
-        $output->endElement($uriDevInf , 'CTType');
-        $output->startElement($uriDevInf , 'VerCT');
+        $output->endElement($uriDevInf, 'CTType');
+        $output->startElement($uriDevInf, 'VerCT');
         $output->characters($version);
-        $output->endElement($uriDevInf , 'VerCT');
-        $output->endElement($uriDevInf , 'Rx-Pref');
+        $output->endElement($uriDevInf, 'VerCT');
+        $output->endElement($uriDevInf, 'Rx-Pref');
 
-        foreach ($additionaltypes as $ct => $ctver){
-            $output->startElement($uriDevInf , 'Rx');
-            $output->startElement($uriDevInf , 'CTType');
+        foreach ($additionaltypes as $ct => $ctver) {
+            $output->startElement($uriDevInf, 'Rx');
+            $output->startElement($uriDevInf, 'CTType');
             $output->characters($ct);
-            $output->endElement($uriDevInf , 'CTType');
-            $output->startElement($uriDevInf , 'VerCT');
+            $output->endElement($uriDevInf, 'CTType');
+            $output->startElement($uriDevInf, 'VerCT');
             $output->characters($ctver);
-            $output->endElement($uriDevInf , 'VerCT');
-            $output->endElement($uriDevInf , 'Rx');
+            $output->endElement($uriDevInf, 'VerCT');
+            $output->endElement($uriDevInf, 'Rx');
         }
 
-        $output->startElement($uriDevInf , 'Tx-Pref');
-        $output->startElement($uriDevInf , 'CTType');
+        $output->startElement($uriDevInf, 'Tx-Pref');
+        $output->startElement($uriDevInf, 'CTType');
         $output->characters($mimetype);
-        $output->endElement($uriDevInf , 'CTType');
-        $output->startElement($uriDevInf , 'VerCT');
+        $output->endElement($uriDevInf, 'CTType');
+        $output->startElement($uriDevInf, 'VerCT');
         $output->characters($version);
-        $output->endElement($uriDevInf , 'VerCT');
-        $output->endElement($uriDevInf , 'Tx-Pref');
+        $output->endElement($uriDevInf, 'VerCT');
+        $output->endElement($uriDevInf, 'Tx-Pref');
 
-        foreach ($additionaltypes as $ct => $ctver){
-            $output->startElement($uriDevInf , 'Tx');
-            $output->startElement($uriDevInf , 'CTType');
+        foreach ($additionaltypes as $ct => $ctver) {
+            $output->startElement($uriDevInf, 'Tx');
+            $output->startElement($uriDevInf, 'CTType');
             $output->characters($ct);
-            $output->endElement($uriDevInf , 'CTType');
-            $output->startElement($uriDevInf , 'VerCT');
+            $output->endElement($uriDevInf, 'CTType');
+            $output->startElement($uriDevInf, 'VerCT');
             $output->characters($ctver);
-            $output->endElement($uriDevInf , 'VerCT');
-            $output->endElement($uriDevInf , 'Tx');
+            $output->endElement($uriDevInf, 'VerCT');
+            $output->endElement($uriDevInf, 'Tx');
         }
 
-        $output->startElement($uriDevInf , 'SyncCap');
+        $output->startElement($uriDevInf, 'SyncCap');
         // We support all sync Types from 1-6: two way, slow, refresh|update
         // from client|server
         for ($i = 1; $i <= 6; ++$i) {
-            $output->startElement($uriDevInf , 'SyncType');
+            $output->startElement($uriDevInf, 'SyncType');
             $output->characters($i);
-            $output->endElement($uriDevInf , 'SyncType');
+            $output->endElement($uriDevInf, 'SyncType');
         }
-        $output->endElement($uriDevInf , 'SyncCap');
-        $output->endElement($uriDevInf , 'DataStore');
+        $output->endElement($uriDevInf, 'SyncCap');
+        $output->endElement($uriDevInf, 'DataStore');
     }
 
     public function outputAlert($alertCode, $clientDB = '', $serverDB = '', $lastAnchor = '', $nextAnchor = '')
@@ -488,7 +511,7 @@ class Horde_SyncMl_XmlOutput
         }
         $this->output->endElement($this->_uri, 'Meta');
 
-                $this->output->endElement($this->_uri, 'Item');
+        $this->output->endElement($this->_uri, 'Item');
         $this->output->endElement($this->_uri, 'Alert');
 
     }
@@ -538,10 +561,16 @@ class Horde_SyncMl_XmlOutput
      *
      * @return integer  The CmdID used for this command.
      */
-    public function outputSyncCommand($command, $content = null, $contentType = null,
-                               $encodingType = null, $cuid = null, $suid = null,
-                               $contentSize = null, $moreData = false)
-    {
+    public function outputSyncCommand(
+        $command,
+        $content = null,
+        $contentType = null,
+        $encodingType = null,
+        $cuid = null,
+        $suid = null,
+        $contentSize = null,
+        $moreData = false
+    ) {
         $uriMeta = $GLOBALS['backend']->state->uriMeta;
 
         $this->output->startElement($this->_uri, $command);
@@ -559,7 +588,7 @@ class Horde_SyncMl_XmlOutput
             }
             $this->output->endElement($this->_uri, 'Meta');
         }
-        
+
         if (isset($content) || isset($cuid) || isset($suid)) {
             $this->output->startElement($this->_uri, 'Item');
             if ($suid != null) {
@@ -587,7 +616,7 @@ class Horde_SyncMl_XmlOutput
             }
             if (isset($content)) {
                 $this->output->startElement($this->_uri, 'Data');
-                if($this->isWBXML()) {
+                if ($this->isWBXML()) {
                     $this->output->characters($content);
                 } else {
                     $device = $GLOBALS['backend']->state->getDevice();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The Horde_SyncMl_Command_Put class provides a SyncML implementation of the
  * Put command as defined in SyncML Representation Protocol, version 1.1,
@@ -11,7 +12,7 @@
  * The data is stored in a Horde_SyncMl_DeviceInfo object which is defined in
  * Device.php and then stored in Horde_SyncMl_Device as an attribute.
  *
- * Copyright 2005-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2005-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -114,15 +115,15 @@ class Horde_SyncMl_Command_Put extends Horde_SyncMl_Command
         parent::startElement($uri, $element, $attrs);
 
         switch (count($this->_stack)) {
-        case 1:
-            $this->_devinf = new Horde_SyncMl_DeviceInfo();
-            break;
+            case 1:
+                $this->_devinf = new Horde_SyncMl_DeviceInfo();
+                break;
 
-        case 5:
-            if ($element == 'DataStore') {
-                $this->_currentDS = new Horde_SyncMl_DataStore();
-            }
-            break;
+            case 5:
+                if ($element == 'DataStore') {
+                    $this->_currentDS = new Horde_SyncMl_DataStore();
+                }
+                break;
         }
     }
 
@@ -136,104 +137,104 @@ class Horde_SyncMl_Command_Put extends Horde_SyncMl_Command
     public function endElement($uri, $element)
     {
         switch ($element) {
-        case 'VerDTD':
-        case 'Man':
-        case 'Mod':
-        case 'OEM':
-        case 'FwV':
-        case 'SwV':
-        case 'HwV':
-        case 'DevID':
-        case 'DevTyp':
-            $this->_devinf->$element = trim($this->_chars);
-            break;
+            case 'VerDTD':
+            case 'Man':
+            case 'Mod':
+            case 'OEM':
+            case 'FwV':
+            case 'SwV':
+            case 'HwV':
+            case 'DevID':
+            case 'DevTyp':
+                $this->_devinf->$element = trim($this->_chars);
+                break;
 
-        case 'UTC':
-        case 'SupportLargeObjs':
-        case 'SupportNumberOfChanges':
-            $this->_devinf->$element = true;
-            break;
+            case 'UTC':
+            case 'SupportLargeObjs':
+            case 'SupportNumberOfChanges':
+                $this->_devinf->$element = true;
+                break;
 
-        case 'DataStore':
-            $this->_devinf->DataStores[] = $this->_currentDS;
-            break;
+            case 'DataStore':
+                $this->_devinf->DataStores[] = $this->_currentDS;
+                break;
 
-        case 'CTCap':
-        case 'Ext':
-            // Automatically handled by subelements.
-            break;
+            case 'CTCap':
+            case 'Ext':
+                // Automatically handled by subelements.
+                break;
 
-        case 'SourceRef':
-        case 'DisplayName':
-        case 'MaxGUIDSize':
-            $this->_currentDS->$element = trim($this->_chars);
-            break;
+            case 'SourceRef':
+            case 'DisplayName':
+            case 'MaxGUIDSize':
+                $this->_currentDS->$element = trim($this->_chars);
+                break;
 
-        case 'Rx-Pref':
-        case 'Rx':
-        case 'Tx-Pref':
-        case 'Tx':
-            $property = str_replace('-', '_', $element);
-            $this->_currentDS->{$property}[$this->_currentCTType] = $this->_VerCT;
-            break;
+            case 'Rx-Pref':
+            case 'Rx':
+            case 'Tx-Pref':
+            case 'Tx':
+                $property = str_replace('-', '_', $element);
+                $this->_currentDS->{$property}[$this->_currentCTType] = $this->_VerCT;
+                break;
 
-        case 'DSMem':
-            // Currently ignored, to be done.
-            break;
+            case 'DSMem':
+                // Currently ignored, to be done.
+                break;
 
-        case 'SyncCap':
-            // Automatically handled by SyncType subelement.
-            break;
+            case 'SyncCap':
+                // Automatically handled by SyncType subelement.
+                break;
 
-        case 'CTType':
-            $this->_currentCTType = trim($this->_chars);
-            break;
+            case 'CTType':
+                $this->_currentCTType = trim($this->_chars);
+                break;
 
-        case 'PropName':
-            $this->_currentPropName = trim($this->_chars);
-            // Reset param state.
-            unset($this->_currentParamName);
-            $this->_devinf->CTCaps[$this->_currentCTType][$this->_currentPropName] = new Horde_SyncMl_Property();
-            break;
+            case 'PropName':
+                $this->_currentPropName = trim($this->_chars);
+                // Reset param state.
+                unset($this->_currentParamName);
+                $this->_devinf->CTCaps[$this->_currentCTType][$this->_currentPropName] = new Horde_SyncMl_Property();
+                break;
 
-        case 'ParamName':
-            $this->_currentParamName = trim($this->_chars);
-            $this->_devinf->CTCaps[$this->_currentCTType][$this->_currentPropName]->Params[$this->_currentParamName] = new Horde_SyncMl_PropertyParameter();
-            break;
+            case 'ParamName':
+                $this->_currentParamName = trim($this->_chars);
+                $this->_devinf->CTCaps[$this->_currentCTType][$this->_currentPropName]->Params[$this->_currentParamName] = new Horde_SyncMl_PropertyParameter();
+                break;
 
-        case 'ValEnum':
-            if (!empty($this->_currentParamName)) {
-                // We're in parameter mode.
-                $this->_devinf->CTCaps[$this->_currentCTType][$this->_currentPropName]->Params[$this->_currentParamName]->ValEnum[trim($this->_chars)] = true;
-            } else {
-                $this->_devinf->CTCaps[$this->_currentCTType][$this->_currentPropName]->ValEnum[trim($this->_chars)] = true;
-            }
-            break;
+            case 'ValEnum':
+                if (!empty($this->_currentParamName)) {
+                    // We're in parameter mode.
+                    $this->_devinf->CTCaps[$this->_currentCTType][$this->_currentPropName]->Params[$this->_currentParamName]->ValEnum[trim($this->_chars)] = true;
+                } else {
+                    $this->_devinf->CTCaps[$this->_currentCTType][$this->_currentPropName]->ValEnum[trim($this->_chars)] = true;
+                }
+                break;
 
-        case 'DataType':
-        case 'Size':
-        case 'DisplayName':
-            if (!empty($this->_currentParamName)) {
-                // We're in parameter mode.
-                $this->_devinf->CTCaps[$this->_currentCTType][$this->_currentPropName]->Params[$this->_currentParamName]->{'_' . $element} = trim($this->_chars);
-            } else {
-                $this->_devinf->CTCaps[$this->_currentCTType][$this->_currentPropName]->{'_' . $element} = trim($this->_chars);
-            }
-            break;
+            case 'DataType':
+            case 'Size':
+            case 'DisplayName':
+                if (!empty($this->_currentParamName)) {
+                    // We're in parameter mode.
+                    $this->_devinf->CTCaps[$this->_currentCTType][$this->_currentPropName]->Params[$this->_currentParamName]->{'_' . $element} = trim($this->_chars);
+                } else {
+                    $this->_devinf->CTCaps[$this->_currentCTType][$this->_currentPropName]->{'_' . $element} = trim($this->_chars);
+                }
+                break;
 
-        case 'XNam':
-            $this->_currentXNam = trim($this->_chars);
-            break;
-        case 'XVal':
-            $this->_devinf->Exts[$this->_currentXNam][] = trim($this->_chars);
-            break;
+            case 'XNam':
+                $this->_currentXNam = trim($this->_chars);
+                break;
+            case 'XVal':
+                $this->_devinf->Exts[$this->_currentXNam][] = trim($this->_chars);
+                break;
 
-        case 'VerCT':
-            $this->_VerCT = trim($this->_chars);
-            break;
-        case 'SyncType':
-            $this->_currentDS->SyncCap[trim($this->_chars)] = true;
-            break;
+            case 'VerCT':
+                $this->_VerCT = trim($this->_chars);
+                break;
+            case 'SyncType':
+                $this->_currentDS->SyncCap[trim($this->_chars)] = true;
+                break;
         }
 
         parent::endElement($uri, $element);
@@ -250,12 +251,18 @@ class Horde_SyncMl_Command_Put extends Horde_SyncMl_Command
         $state->deviceInfo = $this->_devinf;
 
         // Log DevInf object.
-        $GLOBALS['backend']->logFile(Horde_SyncMl_Backend::LOGFILE_DEVINF,
-                                     var_export($this->_devinf, true));
+        $GLOBALS['backend']->logFile(
+            Horde_SyncMl_Backend::LOGFILE_DEVINF,
+            var_export($this->_devinf, true)
+        );
 
         // Create status response.
-        $this->_outputHandler->outputStatus($this->_cmdID, $this->_cmdName,
-                                            Horde_SyncMl::RESPONSE_OK, '',
-                                            $state->getDevInfURI());
+        $this->_outputHandler->outputStatus(
+            $this->_cmdID,
+            $this->_cmdName,
+            Horde_SyncMl::RESPONSE_OK,
+            '',
+            $state->getDevInfURI()
+        );
     }
 }

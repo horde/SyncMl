@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The Horde_SyncMl_Command_Alert class provides a SyncML implementation of the
  * Alert command as defined in SyncML Representation Protocol, version 1.1,
@@ -9,7 +10,7 @@
  * information, such as state information or notifications to an application on
  * the recipient device.
  *
- * Copyright 2003-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2003-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -75,35 +76,35 @@ class Horde_SyncMl_Command_Alert extends Horde_SyncMl_Command
     public function endElement($uri, $element)
     {
         switch (count($this->_stack)) {
-        case 2:
-            if ($element == 'Data') {
-                $this->_alert = intval(trim($this->_chars));
-            }
-            break;
-
-        case 4:
-            if ($element == 'LocURI') {
-                switch ($this->_stack[2]) {
-                case 'Source':
-                    $this->_sourceLocURI = trim($this->_chars);
-                    break;
-                case 'Target':
-                    $this->_targetLocURI = trim($this->_chars);
-                    break;
+            case 2:
+                if ($element == 'Data') {
+                    $this->_alert = intval(trim($this->_chars));
                 }
-            }
-            break;
+                break;
 
-        case 5:
-            switch ($element) {
-            case 'Next':
-                $this->_metaAnchorNext = trim($this->_chars);
+            case 4:
+                if ($element == 'LocURI') {
+                    switch ($this->_stack[2]) {
+                        case 'Source':
+                            $this->_sourceLocURI = trim($this->_chars);
+                            break;
+                        case 'Target':
+                            $this->_targetLocURI = trim($this->_chars);
+                            break;
+                    }
+                }
                 break;
-            case 'Last':
-                $this->_metaAnchorLast = trim($this->_chars);
+
+            case 5:
+                switch ($element) {
+                    case 'Next':
+                        $this->_metaAnchorNext = trim($this->_chars);
+                        break;
+                    case 'Last':
+                        $this->_metaAnchorLast = trim($this->_chars);
+                        break;
+                }
                 break;
-            }
-            break;
         }
 
         parent::endElement($uri, $element);
@@ -118,11 +119,14 @@ class Horde_SyncMl_Command_Alert extends Horde_SyncMl_Command
 
         // Handle unauthenticated first.
         if (!$state->authenticated) {
-            $this->_outputHandler->outputStatus($this->_cmdID, $this->_cmdName,
-                                                Horde_SyncMl::RESPONSE_INVALID_CREDENTIALS);
+            $this->_outputHandler->outputStatus(
+                $this->_cmdID,
+                $this->_cmdName,
+                Horde_SyncMl::RESPONSE_INVALID_CREDENTIALS
+            );
             return;
         }
- 
+
         // Handle NEXT_MESSAGE Alert by sending either pending elements or
         // OK status response.
         if ($this->_alert == Horde_SyncMl::ALERT_NEXT_MESSAGE) {
@@ -132,36 +136,47 @@ class Horde_SyncMl_Command_Alert extends Horde_SyncMl_Command
                     return;
                 }
             }
-            $this->_outputHandler->outputStatus($this->_cmdID, $this->_cmdName,
-                                                Horde_SyncMl::RESPONSE_OK);
+            $this->_outputHandler->outputStatus(
+                $this->_cmdID,
+                $this->_cmdName,
+                Horde_SyncMl::RESPONSE_OK
+            );
             return;
         }
- 
+
         $database = $this->_targetLocURI;
         if (!$GLOBALS['backend']->isValidDatabaseURI($database)) {
-            $this->_outputHandler->outputStatus($this->_cmdID, $this->_cmdName,
-                                                Horde_SyncMl::RESPONSE_NOT_FOUND);
+            $this->_outputHandler->outputStatus(
+                $this->_cmdID,
+                $this->_cmdName,
+                Horde_SyncMl::RESPONSE_NOT_FOUND
+            );
             return;
         }
         if ($database == 'configuration') {
-            $this->_outputHandler->outputStatus($this->_cmdID, $this->_cmdName,
-                                                Horde_SyncMl::RESPONSE_OK);
+            $this->_outputHandler->outputStatus(
+                $this->_cmdID,
+                $this->_cmdName,
+                Horde_SyncMl::RESPONSE_OK
+            );
         }
 
         $clientAnchorNext = $this->_metaAnchorNext;
 
-        if (!$debug &&
-            ($this->_alert == Horde_SyncMl::ALERT_TWO_WAY ||
-             $this->_alert == Horde_SyncMl::ALERT_ONE_WAY_FROM_CLIENT ||
-             $this->_alert == Horde_SyncMl::ALERT_ONE_WAY_FROM_SERVER)) {
+        if (!$debug
+            && ($this->_alert == Horde_SyncMl::ALERT_TWO_WAY
+             || $this->_alert == Horde_SyncMl::ALERT_ONE_WAY_FROM_CLIENT
+             || $this->_alert == Horde_SyncMl::ALERT_ONE_WAY_FROM_SERVER)) {
             // Check if we have information about previous sync.
             $r = $GLOBALS['backend']->readSyncAnchors($this->_targetLocURI);
             if (is_array($r)) {
                 // Info about previous successful sync sessions found.
-                list($clientlast, $serverAnchorLast) = $r;
+                [$clientlast, $serverAnchorLast] = $r;
                 $GLOBALS['backend']->logMessage(
                     'Previous sync found for database ' . $database
-                    . '; client timestamp: ' . $clientlast, 'DEBUG');
+                    . '; client timestamp: ' . $clientlast,
+                    'DEBUG'
+                );
 
                 // Check if anchor sent from client matches our own stored
                 // data.
@@ -170,7 +185,9 @@ class Horde_SyncMl_Command_Alert extends Horde_SyncMl_Command
                     $anchormatch = true;
                     $GLOBALS['backend']->logMessage(
                         'Anchor timestamps match, TwoWaySync possible. Syncing data since '
-                        . date('Y-m-d H:i:s', $serverAnchorLast), 'DEBUG');
+                        . date('Y-m-d H:i:s', $serverAnchorLast),
+                        'DEBUG'
+                    );
                 } else {
                     // Server and client have different anchors, enforce
                     // SlowSync/RefreshSync
@@ -178,15 +195,19 @@ class Horde_SyncMl_Command_Alert extends Horde_SyncMl_Command
                         'Client requested sync with anchor timestamp '
                         . $this->_metaAnchorLast
                         . ' but server has recorded timestamp '
-                        . $clientlast . '. Enforcing SlowSync', 'INFO');
+                        . $clientlast . '. Enforcing SlowSync',
+                        'INFO'
+                    );
                     $anchormatch = false;
                     $clientlast = 0;
                 }
             } else {
                 // No info about previous sync, use SlowSync or RefreshSync.
                 $GLOBALS['backend']->logMessage(
-                    'No info about previous syncs found for device ' .
-                    $state->sourceURI . ' and database ' . $database, 'DEBUG');
+                    'No info about previous syncs found for device '
+                    . $state->sourceURI . ' and database ' . $database,
+                    'DEBUG'
+                );
                 $clientlast = 0;
                 $serverAnchorLast = 0;
                 $anchormatch = false;
@@ -198,75 +219,77 @@ class Horde_SyncMl_Command_Alert extends Horde_SyncMl_Command
 
         // Determine sync type and status response code.
         switch ($this->_alert) {
-        case Horde_SyncMl::ALERT_TWO_WAY:
-            if ($anchormatch) {
-                $synctype = Horde_SyncMl::ALERT_TWO_WAY;
-                $response = Horde_SyncMl::RESPONSE_OK;
-            } else {
+            case Horde_SyncMl::ALERT_TWO_WAY:
+                if ($anchormatch) {
+                    $synctype = Horde_SyncMl::ALERT_TWO_WAY;
+                    $response = Horde_SyncMl::RESPONSE_OK;
+                } else {
+                    $synctype = Horde_SyncMl::ALERT_SLOW_SYNC;
+                    $response = Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
+                }
+                break;
+
+            case Horde_SyncMl::ALERT_SLOW_SYNC:
+                $synctype = Horde_SyncMl::ALERT_SLOW_SYNC;
+                $response = $anchormatch ? Horde_SyncMl::RESPONSE_OK : Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
+                break;
+
+            case Horde_SyncMl::ALERT_ONE_WAY_FROM_CLIENT:
+                if ($anchormatch) {
+                    $synctype = Horde_SyncMl::ALERT_ONE_WAY_FROM_CLIENT;
+                    $response = Horde_SyncMl::RESPONSE_OK;
+                } else {
+                    $synctype = Horde_SyncMl::ALERT_REFRESH_FROM_CLIENT;
+                    $response = Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
+                }
+                break;
+
+            case Horde_SyncMl::ALERT_REFRESH_FROM_CLIENT:
+                $synctype = Horde_SyncMl::ALERT_REFRESH_FROM_CLIENT;
+                $response = $anchormatch ? Horde_SyncMl::RESPONSE_OK : Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
+                break;
+
+            case Horde_SyncMl::ALERT_ONE_WAY_FROM_SERVER:
+                if ($anchormatch) {
+                    $synctype = Horde_SyncMl::ALERT_ONE_WAY_FROM_SERVER;
+                    $response = Horde_SyncMl::RESPONSE_OK;
+                } else {
+                    $synctype = Horde_SyncMl::ALERT_REFRESH_FROM_SERVER;
+                    $response = Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
+                }
+                break;
+
+            case Horde_SyncMl::ALERT_REFRESH_FROM_SERVER:
+                $synctype = Horde_SyncMl::ALERT_REFRESH_FROM_SERVER;
+                $response = $anchormatch ? Horde_SyncMl::RESPONSE_OK : Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
+                break;
+
+            case Horde_SyncMl::ALERT_RESUME:
+                // @TODO: Suspend and Resume is not supported yet
                 $synctype = Horde_SyncMl::ALERT_SLOW_SYNC;
                 $response = Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
-            }
-            break;
+                break;
 
-        case Horde_SyncMl::ALERT_SLOW_SYNC:
-            $synctype = Horde_SyncMl::ALERT_SLOW_SYNC;
-            $response = $anchormatch ? Horde_SyncMl::RESPONSE_OK : Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
-            break;
-
-        case Horde_SyncMl::ALERT_ONE_WAY_FROM_CLIENT:
-            if ($anchormatch) {
-                $synctype = Horde_SyncMl::ALERT_ONE_WAY_FROM_CLIENT;
-                $response = Horde_SyncMl::RESPONSE_OK;
-            } else {
-                $synctype = Horde_SyncMl::ALERT_REFRESH_FROM_CLIENT;
-                $response = Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
-            }
-            break;
-
-        case Horde_SyncMl::ALERT_REFRESH_FROM_CLIENT:
-            $synctype = Horde_SyncMl::ALERT_REFRESH_FROM_CLIENT;
-            $response = $anchormatch ? Horde_SyncMl::RESPONSE_OK : Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
-            break;
-
-        case Horde_SyncMl::ALERT_ONE_WAY_FROM_SERVER:
-            if ($anchormatch) {
-                $synctype = Horde_SyncMl::ALERT_ONE_WAY_FROM_SERVER;
-                $response = Horde_SyncMl::RESPONSE_OK;
-            } else {
-                $synctype = Horde_SyncMl::ALERT_REFRESH_FROM_SERVER;
-                $response = Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
-            }
-            break;
-
-        case Horde_SyncMl::ALERT_REFRESH_FROM_SERVER:
-            $synctype = Horde_SyncMl::ALERT_REFRESH_FROM_SERVER;
-            $response = $anchormatch ? Horde_SyncMl::RESPONSE_OK : Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
-            break;
-
-        case Horde_SyncMl::ALERT_RESUME:
-            // @TODO: Suspend and Resume is not supported yet
-            $synctype = Horde_SyncMl::ALERT_SLOW_SYNC;
-            $response = Horde_SyncMl::RESPONSE_REFRESH_REQUIRED;
-            break;
-
-        default:
-            $GLOBALS['backend']->logMessage(
-                'Unknown sync type ' . $this->_alert, 'ERR');
-            break;
+            default:
+                $GLOBALS['backend']->logMessage(
+                    'Unknown sync type ' . $this->_alert,
+                    'ERR'
+                );
+                break;
         }
 
         // Now set interval to retrieve server changes from, defined by
         // ServerAnchor [Last,Next]
-        if ($synctype != Horde_SyncMl::ALERT_TWO_WAY &&
-            $synctype != Horde_SyncMl::ALERT_ONE_WAY_FROM_CLIENT &&
-            $synctype != Horde_SyncMl::ALERT_ONE_WAY_FROM_SERVER) {
+        if ($synctype != Horde_SyncMl::ALERT_TWO_WAY
+            && $synctype != Horde_SyncMl::ALERT_ONE_WAY_FROM_CLIENT
+            && $synctype != Horde_SyncMl::ALERT_ONE_WAY_FROM_SERVER) {
             $serverAnchorLast = 0;
             // Erase existing map:
-            if (!$debug &&
-                (($anchormatch &&
-                  Horde_SyncMl::CONFIG_DELETE_MAP_ON_REQUESTED_SLOWSYNC) ||
-                 (!$anchormatch &&
-                  Horde_SyncMl::CONFIG_DELETE_MAP_ON_ANCHOR_MISMATCH_SLOWSYNC))) {
+            if (!$debug
+                && (($anchormatch
+                  && Horde_SyncMl::CONFIG_DELETE_MAP_ON_REQUESTED_SLOWSYNC)
+                 || (!$anchormatch
+                  && Horde_SyncMl::CONFIG_DELETE_MAP_ON_ANCHOR_MISMATCH_SLOWSYNC))) {
                 $GLOBALS['backend']->eraseMap($this->_targetLocURI);
             }
         }
@@ -277,26 +300,36 @@ class Horde_SyncMl_Command_Alert extends Horde_SyncMl_Command
         if (!$sync) {
             $GLOBALS['backend']->logMessage(
                 'Creating Horde_SyncMl_Sync object for database '
-                . $this->_targetLocURI .  '; sync type ' . $synctype, 'DEBUG');
-            $sync = new Horde_SyncMl_Sync($synctype,
-                                    $this->_targetLocURI,
-                                    $this->_sourceLocURI,
-                                    (int)$serverAnchorLast, (int)$serverAnchorNext,
-                                    $clientAnchorNext);
+                . $this->_targetLocURI . '; sync type ' . $synctype,
+                'DEBUG'
+            );
+            $sync = new Horde_SyncMl_Sync(
+                $synctype,
+                $this->_targetLocURI,
+                $this->_sourceLocURI,
+                (int) $serverAnchorLast,
+                (int) $serverAnchorNext,
+                $clientAnchorNext
+            );
             $state->setSync($this->_targetLocURI, $sync);
         }
 
-        $this->_outputHandler->outputStatus($this->_cmdID, $this->_cmdName,
-                                            $response,
-                                            $this->_targetLocURI,
-                                            $this->_sourceLocURI,
-                                            $this->_metaAnchorNext,
-                                            $this->_metaAnchorLast);
+        $this->_outputHandler->outputStatus(
+            $this->_cmdID,
+            $this->_cmdName,
+            $response,
+            $this->_targetLocURI,
+            $this->_sourceLocURI,
+            $this->_metaAnchorNext,
+            $this->_metaAnchorLast
+        );
 
-        $this->_outputHandler->outputAlert($synctype,
-                                           $sync->getClientLocURI(),
-                                           $sync->getServerLocURI(),
-                                           $sync->getServerAnchorLast(),
-                                           $sync->getServerAnchorNext());
+        $this->_outputHandler->outputAlert(
+            $synctype,
+            $sync->getClientLocURI(),
+            $sync->getServerLocURI(),
+            $sync->getServerAnchorLast(),
+            $sync->getServerAnchorNext()
+        );
     }
 }

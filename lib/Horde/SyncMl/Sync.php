@@ -1,6 +1,7 @@
 <?php
+
 /**
- * Copyright 2003-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2003-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -13,10 +14,10 @@ class Horde_SyncMl_Sync
     /**
      * @see Horde_SyncMl_Sync::_state
      */
-    const STATE_INIT =      0;
-    const STATE_SYNC =      1;
-    const STATE_MAP =       2;
-    const STATE_COMPLETED = 3;
+    public const STATE_INIT =      0;
+    public const STATE_SYNC =      1;
+    public const STATE_MAP =       2;
+    public const STATE_COMPLETED = 3;
 
     /**
      * Target (client) URI (database).
@@ -178,7 +179,7 @@ class Horde_SyncMl_Sync
      * @var array
      */
     protected $_server_task_adds;
-    
+
     /**
      * Array holding the remaining content when splitting a large object into
      * multiple messages. Keys are numeric, values are:
@@ -187,7 +188,7 @@ class Horde_SyncMl_Sync
      * @var array
      */
     protected $_server_largeobj;
- 
+
     /**
      *
      * @param string $syncType
@@ -197,9 +198,14 @@ class Horde_SyncMl_Sync
      * @param integer $serverAnchorNext
      * @param string $clientAnchorNext
      */
-    public function __construct($syncType, $serverURI, $clientURI, $serverAnchorLast,
-                         $serverAnchorNext, $clientAnchorNext)
-    {
+    public function __construct(
+        $syncType,
+        $serverURI,
+        $clientURI,
+        $serverAnchorLast,
+        $serverAnchorNext,
+        $clientAnchorNext
+    ) {
         $this->_syncType = $syncType;
         $this->_targetLocURI = $serverURI;
         $this->_sourceLocURI = $clientURI;
@@ -223,20 +229,24 @@ class Horde_SyncMl_Sync
         global $backend;
 
         $backend->logMessage(
-            'Handling <' . $item->elementType . '> sent from client', 'DEBUG');
+            'Handling <' . $item->elementType . '> sent from client',
+            'DEBUG'
+        );
 
         /* if size of item is set: check it first */
         if ($item->size > 0) {
-            if (strlen($item->content) != $item->size &&
+            if (strlen($item->content) != $item->size
                 /* For some strange reason the SyncML conformance test suite
                  * sends an item with length n and size tag=n+1 and expects us
                  * the accept it. Happens in test 1301.  So ignore this to be
                  * conformant (and wrong). */
-                strlen($item->content) + 1 != $item->size) {
+                && strlen($item->content) + 1 != $item->size) {
                 $item->responseCode = Horde_SyncMl::RESPONSE_SIZE_MISMATCH;
                 $backend->logMessage(
                     'Item size mismatch. Size reported as ' . $item->size
-                    . ' but actual size is ' . strlen($item->content), 'ERR');
+                    . ' but actual size is ' . strlen($item->content),
+                    'ERR'
+                );
                 $this->_errors++;
                 return false;
             }
@@ -249,16 +259,18 @@ class Horde_SyncMl_Sync
             $content = base64_decode($content);
         }
 
-        if (($item->contentType == 'text/calendar' ||
-             $item->contentType == 'text/x-vcalendar') &&
-            $backend->normalize($database) == 'calendar' &&
-            $device->handleTasksInCalendar()) {
+        if (($item->contentType == 'text/calendar'
+             || $item->contentType == 'text/x-vcalendar')
+            && $backend->normalize($database) == 'calendar'
+            && $device->handleTasksInCalendar()) {
             $tasksincalendar = true;
             /* Check if the client sends us a vtodo in a calendar sync. */
-            if (preg_match('/(\r\n|\r|\n)BEGIN[^:]*:VTODO/',
-                           "\n" . $content)) {
+            if (preg_match(
+                '/(\r\n|\r|\n)BEGIN[^:]*:VTODO/',
+                "\n" . $content
+            )) {
                 $hordedatabase = $this->_taskToCalendar($backend->normalize($database));
-             }
+            }
         } else {
             $tasksincalendar = false;
         }
@@ -272,7 +284,7 @@ class Horde_SyncMl_Sync
         }
 
         if ($item->elementType != 'Delete') {
-            list($content, $contentType) = $device->convertClient2Server($content, $contentType);
+            [$content, $contentType] = $device->convertClient2Server($content, $contentType);
         }
 
         $cuid = $item->cuid;
@@ -299,7 +311,9 @@ class Horde_SyncMl_Sync
             $ok = $backend->deleteEntry($database, $cuid);
             if (!$ok && $tasksincalendar) {
                 $backend->logMessage(
-                    'Task ' . $cuid . ' deletion sent with calendar request', 'DEBUG');
+                    'Task ' . $cuid . ' deletion sent with calendar request',
+                    'DEBUG'
+                );
                 $ok = $backend->deleteEntry($this->_taskToCalendar($backend->normalize($database)), $cuid);
             }
 
@@ -315,8 +329,12 @@ class Horde_SyncMl_Sync
 
         } elseif ($item->elementType == 'Replace') {
             /* Handle client replace requests. */
-            $suid = $backend->replaceEntry($hordedatabase, $content,
-                                           $contentType, $cuid);
+            $suid = $backend->replaceEntry(
+                $hordedatabase,
+                $content,
+                $contentType,
+                $cuid
+            );
 
             if (!is_a($suid, 'PEAR_Error')) {
                 $this->_client_replace_count++;
@@ -326,25 +344,35 @@ class Horde_SyncMl_Sync
                 $backend->logMessage($suid->message, 'DEBUG');
 
                 /* Entry may have been deleted; try adding it. */
-                $suid = $backend->addEntry($hordedatabase, $content,
-                                           $contentType, $cuid);
+                $suid = $backend->addEntry(
+                    $hordedatabase,
+                    $content,
+                    $contentType,
+                    $cuid
+                );
                 if (!is_a($suid, 'PEAR_Error')) {
                     $this->_client_addreplaces++;
                     $item->responseCode = Horde_SyncMl::RESPONSE_ITEM_ADDED;
                     $backend->logMessage(
-                        'Added instead of replaced entry ' . $suid, 'DEBUG');
+                        'Added instead of replaced entry ' . $suid,
+                        'DEBUG'
+                    );
                 } else {
                     $this->_errors++;
                     /* @todo: better response code. */
                     $item->responseCode = Horde_SyncMl::RESPONSE_NO_EXECUTED;
                     $backend->logMessage(
                         'Error in adding client entry due to replace request: '
-                        . $suid->message, 'ERR');
+                        . $suid->message,
+                        'ERR'
+                    );
                 }
             }
         } else {
             $backend->logMessage(
-                'Unexpected elementType: ' . $item->elementType, 'ERR');
+                'Unexpected elementType: ' . $item->elementType,
+                'ERR'
+            );
         }
 
         return $suid;
@@ -361,11 +389,13 @@ class Horde_SyncMl_Sync
 
         $backend->logMessage(
             'Creating <Sync> output for server changes in database '
-            . $this->_targetLocURI, 'DEBUG');
+            . $this->_targetLocURI,
+            'DEBUG'
+        );
 
         /* If sync data from client only, nothing to be done here. */
-        if($this->_syncType == Horde_SyncMl::ALERT_ONE_WAY_FROM_CLIENT ||
-           $this->_syncType == Horde_SyncMl::ALERT_REFRESH_FROM_CLIENT) {
+        if ($this->_syncType == Horde_SyncMl::ALERT_ONE_WAY_FROM_CLIENT
+           || $this->_syncType == Horde_SyncMl::ALERT_REFRESH_FROM_CLIENT) {
             return;
         }
 
@@ -383,14 +413,18 @@ class Horde_SyncMl_Sync
         $device = $state->getDevice();
         $di = $state->deviceInfo;
         $contentType = $device->getPreferredContentTypeClient(
-            $this->_targetLocURI, $this->_sourceLocURI);
+            $this->_targetLocURI,
+            $this->_sourceLocURI
+        );
         $contentTypeTasks = $device->getPreferredContentTypeClient(
-            'tasks', $this->_sourceLocURI);
+            'tasks',
+            $this->_sourceLocURI
+        );
         if ($state->deviceInfo && $state->deviceInfo->CTCaps) {
-            $fields = array($contentType => isset($state->deviceInfo->CTCaps[$contentType]) ? $state->deviceInfo->CTCaps[$contentType] : null,
-                            $contentTypeTasks => isset($state->deviceInfo->CTCaps[$contentTypeTasks]) ? $state->deviceInfo->CTCaps[$contentTypeTasks] : null);
+            $fields = [$contentType => $state->deviceInfo->CTCaps[$contentType] ?? null,
+                $contentTypeTasks => $state->deviceInfo->CTCaps[$contentTypeTasks] ?? null];
         } else {
-            $fields = array($contentType => null, $contentTypeTasks => null);
+            $fields = [$contentType => null, $contentTypeTasks => null];
         }
 
         /* If server modifications are not retrieved yet (first Sync element),
@@ -399,34 +433,46 @@ class Horde_SyncMl_Sync
             $backend->logMessage(
                 'Compiling server changes from '
                 . date('Y-m-d H:i:s', $this->_serverAnchorLast)
-                . ' to ' . date('Y-m-d H:i:s', $this->_serverAnchorNext), 'DEBUG');
+                . ' to ' . date('Y-m-d H:i:s', $this->_serverAnchorNext),
+                'DEBUG'
+            );
 
-            $result = $this->_retrieveChanges($this->_targetLocURI,
-                                              $this->_server_adds,
-                                              $this->_server_replaces,
-                                              $this->_server_deletes);
+            $result = $this->_retrieveChanges(
+                $this->_targetLocURI,
+                $this->_server_adds,
+                $this->_server_replaces,
+                $this->_server_deletes
+            );
             if (is_a($result, 'PEAR_Error')) {
                 return;
             }
 
             /* If tasks are handled inside calendar, do the same again for
              * tasks. Merge resulting arrays. */
-            if ($backend->normalize($this->_targetLocURI) == 'calendar' &&
-                $device->handleTasksInCalendar()) {
-                $this->_server_task_adds = $deletes2 = $replaces2 = array();
-                $result = $this->_retrieveChanges('tasks',
-                                                  $this->_server_task_adds,
-                                                  $replaces2,
-                                                  $deletes2);
+            if ($backend->normalize($this->_targetLocURI) == 'calendar'
+                && $device->handleTasksInCalendar()) {
+                $this->_server_task_adds = $deletes2 = $replaces2 = [];
+                $result = $this->_retrieveChanges(
+                    'tasks',
+                    $this->_server_task_adds,
+                    $replaces2,
+                    $deletes2
+                );
                 if (is_a($result, 'PEAR_Error')) {
                     return;
                 }
-                $this->_server_adds = array_merge($this->_server_adds,
-                                                  $this->_server_task_adds);
-                $this->_server_replaces = array_merge($this->_server_replaces,
-                                                      $replaces2);
-                $this->_server_deletes = array_merge($this->_server_deletes,
-                                                     $deletes2);
+                $this->_server_adds = array_merge(
+                    $this->_server_adds,
+                    $this->_server_task_adds
+                );
+                $this->_server_replaces = array_merge(
+                    $this->_server_replaces,
+                    $replaces2
+                );
+                $this->_server_deletes = array_merge(
+                    $this->_server_deletes,
+                    $deletes2
+                );
             }
 
             $numChanges = count($this->_server_adds)
@@ -434,40 +480,53 @@ class Horde_SyncMl_Sync
                 + count($this->_server_deletes);
             $backend->logMessage(
                 'Sending ' . $numChanges . ' server changes ' . 'for client URI '
-                . $this->_targetLocURI, 'DEBUG');
+                . $this->_targetLocURI,
+                'DEBUG'
+            );
 
             /* Now we know the number of Changes and can send them to the
              * client. */
             if ($di->SupportNumberOfChanges) {
-                $output->outputSyncStart($this->_sourceLocURI,
-                                         $this->_targetLocURI,
-                                         $numChanges);
+                $output->outputSyncStart(
+                    $this->_sourceLocURI,
+                    $this->_targetLocURI,
+                    $numChanges
+                );
             } else {
-                $output->outputSyncStart($this->_sourceLocURI,
-                                         $this->_targetLocURI);
+                $output->outputSyncStart(
+                    $this->_sourceLocURI,
+                    $this->_targetLocURI
+                );
             }
         } else {
             /* Package continued. Sync in subsequent message. */
-            $output->outputSyncStart($this->_sourceLocURI,
-                                     $this->_targetLocURI);
+            $output->outputSyncStart(
+                $this->_sourceLocURI,
+                $this->_targetLocURI
+            );
         }
 
         /* We sent a Sync. So at least we espect a status response and thus
          * another message from the client. */
         $GLOBALS['message_expectresponse'] = true;
- 
+
         /* Handle large objects. */
         if (isset($this->_server_largeobj)) {
-            list($command, $chunkContent, $clientContentType, $clientEncodingType, $cuid, $suid) = $this->_server_largeobj;
-            $backend->logMessage("Continuing sending large object from server: ".$suid, 'DEBUG');
+            [$command, $chunkContent, $clientContentType, $clientEncodingType, $cuid, $suid] = $this->_server_largeobj;
+            $backend->logMessage("Continuing sending large object from server: " . $suid, 'DEBUG');
             $chunkLength = $state->maxMsgSize - $output->getOutputSize() - Horde_SyncMl::MSG_CHUNK_LEN - Horde_SyncMl::MSG_TRAILER_LEN;
             if (($chunkContent = $this->_getServerLargeObjChunk($chunkLength)) !== false) {
                 $moreData = $messageFull = isset($this->_server_largeobj);
-                $cmdId = $output->outputSyncCommand($command, $chunkContent,
-                                                    $clientContentType,
-                                                    $clientEncodingType,
-                                                    $cuid, $suid,
-                                                    null, $moreData);
+                $cmdId = $output->outputSyncCommand(
+                    $command,
+                    $chunkContent,
+                    $clientContentType,
+                    $clientEncodingType,
+                    $cuid,
+                    $suid,
+                    null,
+                    $moreData
+                );
                 if ($messageFull) {
                     $output->outputSyncEnd();
                     $this->_syncsSent += 1;
@@ -484,18 +543,22 @@ class Horde_SyncMl_Sync
                 $backend->logMessage(
                     'Maximum message size ' . $state->maxMsgSize
                     . ' approached during delete; current size: '
-                    . $output->getOutputSize(), 'DEBUG');
+                    . $output->getOutputSize(),
+                    'DEBUG'
+                );
                 $messageFull = true;
                 $output->outputSyncEnd();
                 $this->_syncsSent += 1;
                 return;
             }
             $backend->logMessage(
-                "Sending delete from server: client id $cuid, server id $suid", 'DEBUG');
+                "Sending delete from server: client id $cuid, server id $suid",
+                'DEBUG'
+            );
             /* Create a Delete request for client. */
             $cmdId = $output->outputSyncCommand('Delete', null, null, null, $cuid, null);
             unset($this->_server_deletes[$suid]);
-            $state->serverChanges[$state->messageID][$this->_targetLocURI][$cmdId] = array($suid, $cuid);
+            $state->serverChanges[$state->messageID][$this->_targetLocURI][$cmdId] = [$suid, $cuid];
             $this->_server_delete_count++;
         }
 
@@ -513,10 +576,12 @@ class Horde_SyncMl_Sync
             if (is_a($c, 'PEAR_Error')) {
                 $backend->logMessage(
                     'API export call for ' . $suid . ' failed: '
-                    . $c->getMessage(), 'ERR');
+                    . $c->getMessage(),
+                    'ERR'
+                );
             } else {
-                list($clientContent, $clientContentType, $clientEncodingType) =
-                    $device->convertServer2Client($c, $contentType, $syncDB);
+                [$clientContent, $clientContentType, $clientEncodingType]
+                    = $device->convertServer2Client($c, $contentType, $syncDB);
                 /* Trim clientContent to calculate correct size. */
                 $clientContent = trim($clientContent);
                 $clientContentLength = strlen($clientContent);
@@ -525,36 +590,49 @@ class Horde_SyncMl_Sync
                     $backend->logMessage(
                         'Maximum message size ' . $state->maxMsgSize
                         . ' approached during add; current size: '
-                        . $output->getOutputSize(), 'DEBUG');
+                        . $output->getOutputSize(),
+                        'DEBUG'
+                    );
                     if ($clientContentLength + Horde_SyncMl::MSG_DEFAULT_LEN > $state->maxMsgSize) {
                         if (!$di->SupportLargeObjs) {
                             $backend->logMessage(
-                                'Data item won\'t fit into a single message. Client doesn\'t support large objects, so item will be skipped.', 'DEBUG');
+                                'Data item won\'t fit into a single message. Client doesn\'t support large objects, so item will be skipped.',
+                                'DEBUG'
+                            );
                             unset($this->_server_adds[$suid]);
                             continue;
                         } elseif ($state->maxObjSize < $clientContentLength) {
                             $backend->logMessage(
-                                'Data item won\'t fit into a single message. Item size ' . $clientContentLength . ' exceeds maximum object size ' . $state->maxObjSize . ', so item will be skipped.', 'DEBUG');
+                                'Data item won\'t fit into a single message. Item size ' . $clientContentLength . ' exceeds maximum object size ' . $state->maxObjSize . ', so item will be skipped.',
+                                'DEBUG'
+                            );
                             unset($this->_server_adds[$suid]);
                             continue;
                         } else {
                             $backend->logMessage(
-                                'Data item won\'t fit into a single message. Split content into chunks and send in multiple messages.', 'DEBUG');
-                            $this->_server_largeobj = array('Add', $clientContent,
-                                                            $clientContentType,
-                                                            $clientEncodingType,
-                                                            null, $suid);
+                                'Data item won\'t fit into a single message. Split content into chunks and send in multiple messages.',
+                                'DEBUG'
+                            );
+                            $this->_server_largeobj = ['Add', $clientContent,
+                                $clientContentType,
+                                $clientEncodingType,
+                                null, $suid];
                             $chunkLength = $state->maxMsgSize - $output->getOutputSize() - Horde_SyncMl::MSG_CHUNK_LEN - Horde_SyncMl::MSG_TRAILER_LEN;
                             if (($chunkContent = $this->_getServerLargeObjChunk($chunkLength)) !== false) {
-                                $cmdId = $output->outputSyncCommand('Add', $chunkContent,
-                                                                    $clientContentType,
-                                                                    $clientEncodingType,
-                                                                    null, $suid,
-                                                                    $clientContentLength, true);
+                                $cmdId = $output->outputSyncCommand(
+                                    'Add',
+                                    $chunkContent,
+                                    $clientContentType,
+                                    $clientEncodingType,
+                                    null,
+                                    $suid,
+                                    $clientContentLength,
+                                    true
+                                );
                                 /* @todo: _server_add_count, _server_adds and serverChanges on first or last chunk? */
                                 $this->_server_add_count++;
                                 unset($this->_server_adds[$suid]);
-                                $state->serverChanges[$state->messageID][$this->_targetLocURI][$cmdId] = array($suid, 0);
+                                $state->serverChanges[$state->messageID][$this->_targetLocURI][$cmdId] = [$suid, 0];
                                 $messageFull = true;
                                 $output->outputSyncEnd();
                                 $this->_syncsSent += 1;
@@ -570,12 +648,16 @@ class Horde_SyncMl_Sync
 
                 /* @todo: on SlowSync send Replace instead! */
                 // $output->outputSyncCommand($refts == 0 ? 'Replace' : 'Add',
-                $cmdId = $output->outputSyncCommand('Add', $clientContent,
-                                                    $clientContentType,
-                                                    $clientEncodingType,
-                                                    null, $suid);
+                $cmdId = $output->outputSyncCommand(
+                    'Add',
+                    $clientContent,
+                    $clientContentType,
+                    $clientEncodingType,
+                    null,
+                    $suid
+                );
                 $this->_server_add_count++;
-                $state->serverChanges[$state->messageID][$this->_targetLocURI][$cmdId] = array($suid, 0);
+                $state->serverChanges[$state->messageID][$this->_targetLocURI][$cmdId] = [$suid, 0];
             }
             unset($this->_server_adds[$suid]);
         }
@@ -597,9 +679,11 @@ class Horde_SyncMl_Sync
             }
 
             $backend->logMessage(
-                "Sending replace from server: $suid", 'DEBUG');
-            list($clientContent, $clientContentType, $clientEncodingType) =
-                $device->convertServer2Client($c, $contentType, $syncDB);
+                "Sending replace from server: $suid",
+                'DEBUG'
+            );
+            [$clientContent, $clientContentType, $clientEncodingType]
+                = $device->convertServer2Client($c, $contentType, $syncDB);
             /* Trim clientContent to calculate correct size. */
             $clientContent = trim($clientContent);
             $clientContentLength = strlen($clientContent);
@@ -608,36 +692,49 @@ class Horde_SyncMl_Sync
                 $backend->logMessage(
                     'Maximum message size ' . $state->maxMsgSize
                     . ' approached during replace; current size: '
-                    . $output->getOutputSize(), 'DEBUG');
+                    . $output->getOutputSize(),
+                    'DEBUG'
+                );
                 if ($clientContentLength + Horde_SyncMl::MSG_DEFAULT_LEN > $state->maxMsgSize) {
                     if (!$di->SupportLargeObjs) {
                         $backend->logMessage(
-                            'Data item won\'t fit into a single message. Client doesn\'t support large objects, so item will be skipped.', 'DEBUG');
+                            'Data item won\'t fit into a single message. Client doesn\'t support large objects, so item will be skipped.',
+                            'DEBUG'
+                        );
                         unset($this->_server_adds[$suid]);
                         continue;
                     } elseif ($state->maxObjSize < $clientContentLength) {
                         $backend->logMessage(
-                            'Data item won\'t fit into a single message. Item size ' . $clientContentLength . ' exceeds maximum object size ' . $state->maxObjSize . ', so item will be skipped.', 'DEBUG');
+                            'Data item won\'t fit into a single message. Item size ' . $clientContentLength . ' exceeds maximum object size ' . $state->maxObjSize . ', so item will be skipped.',
+                            'DEBUG'
+                        );
                         unset($this->_server_adds[$suid]);
                         continue;
                     } else {
                         $backend->logMessage(
-                            'Data item won\'t fit into a single message. Split content into chunks and send in multiple messages.', 'DEBUG');
-                        $this->_server_largeobj = array('Replace', $clientContent,
-                                                        $clientContentType,
-                                                        $clientEncodingType,
-                                                        $cuid, null);
+                            'Data item won\'t fit into a single message. Split content into chunks and send in multiple messages.',
+                            'DEBUG'
+                        );
+                        $this->_server_largeobj = ['Replace', $clientContent,
+                            $clientContentType,
+                            $clientEncodingType,
+                            $cuid, null];
                         $chunkLength = $state->maxMsgSize - $output->getOutputSize() - Horde_SyncMl::MSG_CHUNK_LEN - Horde_SyncMl::MSG_TRAILER_LEN;
                         if (($chunkContent = $this->_getServerLargeObjChunk($chunkLength)) !== false) {
-                            $cmdId = $output->outputSyncCommand('Replace', $chunkContent,
-                                                                $clientContentType,
-                                                                $clientEncodingType,
-                                                                $cuid, null,
-                                                                $clientContentLength, true);
+                            $cmdId = $output->outputSyncCommand(
+                                'Replace',
+                                $chunkContent,
+                                $clientContentType,
+                                $clientEncodingType,
+                                $cuid,
+                                null,
+                                $clientContentLength,
+                                true
+                            );
                             /* @todo: _server_replace_count, _server_replaces and serverChanges on first or last chunk? */
                             $this->_server_replace_count++;
                             unset($this->_server_replaces[$suid]);
-                            $state->serverChanges[$state->messageID][$this->_targetLocURI][$cmdId] = array($suid, $cuid);
+                            $state->serverChanges[$state->messageID][$this->_targetLocURI][$cmdId] = [$suid, $cuid];
                             $messageFull = true;
                             $output->outputSyncEnd();
                             $this->_syncsSent += 1;
@@ -650,13 +747,17 @@ class Horde_SyncMl_Sync
                 $this->_syncsSent += 1;
                 return;
             }
-            $cmdId = $output->outputSyncCommand('Replace', $clientContent,
-                                                $clientContentType,
-                                                $clientEncodingType,
-                                                $cuid, null);
+            $cmdId = $output->outputSyncCommand(
+                'Replace',
+                $clientContent,
+                $clientContentType,
+                $clientEncodingType,
+                $cuid,
+                null
+            );
             $this->_server_replace_count++;
             unset($this->_server_replaces[$suid]);
-            $state->serverChanges[$state->messageID][$this->_targetLocURI][$cmdId] = array($suid, $cuid);
+            $state->serverChanges[$state->messageID][$this->_targetLocURI][$cmdId] = [$suid, $cuid];
         }
 
         /* Finished! Send closing </Sync>. */
@@ -678,14 +779,18 @@ class Horde_SyncMl_Sync
      */
     protected function _retrieveChanges($syncDB, &$adds, &$replaces, &$deletes)
     {
-        $adds = $replaces = $deletes = array();
+        $adds = $replaces = $deletes = [];
         if ($syncDB == 'configuration') {
             return;
         }
-        $result = $GLOBALS['backend']->getServerChanges($syncDB,
-                                                        $this->_serverAnchorLast,
-                                                        $this->_serverAnchorNext,
-                                                        $adds, $replaces, $deletes);
+        $result = $GLOBALS['backend']->getServerChanges(
+            $syncDB,
+            $this->_serverAnchorLast,
+            $this->_serverAnchorNext,
+            $adds,
+            $replaces,
+            $deletes
+        );
         if (is_a($result, 'PEAR_Error')) {
             $GLOBALS['backend']->logMessage($result, 'ERR');
             return $result;
@@ -705,45 +810,45 @@ class Horde_SyncMl_Sync
     public function handleFinal(&$output, $debug = false)
     {
         switch ($this->_state) {
-        case Horde_SyncMl_Sync::STATE_INIT:
-            $state = 'Init';
-            break;
-        case Horde_SyncMl_Sync::STATE_SYNC:
-            $state = 'Sync';
-            break;
-        case Horde_SyncMl_Sync::STATE_MAP:
-            $state = 'Map';
-            break;
-        case Horde_SyncMl_Sync::STATE_COMPLETED:
-            $state = 'Completed';
-            break;
+            case Horde_SyncMl_Sync::STATE_INIT:
+                $state = 'Init';
+                break;
+            case Horde_SyncMl_Sync::STATE_SYNC:
+                $state = 'Sync';
+                break;
+            case Horde_SyncMl_Sync::STATE_MAP:
+                $state = 'Map';
+                break;
+            case Horde_SyncMl_Sync::STATE_COMPLETED:
+                $state = 'Completed';
+                break;
         }
 
         $GLOBALS['backend']->logMessage('Handle <Final> for state ' . $state, 'DEBUG');
 
         switch ($this->_state) {
-        case Horde_SyncMl_Sync::STATE_INIT:
-            $this->_state = Horde_SyncMl_Sync::STATE_SYNC;
-            break;
-        case Horde_SyncMl_Sync::STATE_SYNC:
-            /* Received all client Sync data, now we are allowed to send
-             * server sync data. */
-            if (!$debug) {
-                $this->createSyncOutput($output);
-            }
+            case Horde_SyncMl_Sync::STATE_INIT:
+                $this->_state = Horde_SyncMl_Sync::STATE_SYNC;
+                break;
+            case Horde_SyncMl_Sync::STATE_SYNC:
+                /* Received all client Sync data, now we are allowed to send
+                 * server sync data. */
+                if (!$debug) {
+                    $this->createSyncOutput($output);
+                }
 
-            // FROM_CLIENT_SYNC doeesn't require a MAP package:
-            if ($this->_syncType == Horde_SyncMl::ALERT_ONE_WAY_FROM_CLIENT ||
-                $this->_syncType == Horde_SyncMl::ALERT_REFRESH_FROM_CLIENT ||
-                !$this->_expectingMapData) {
+                // FROM_CLIENT_SYNC doeesn't require a MAP package:
+                if ($this->_syncType == Horde_SyncMl::ALERT_ONE_WAY_FROM_CLIENT
+                    || $this->_syncType == Horde_SyncMl::ALERT_REFRESH_FROM_CLIENT
+                    || !$this->_expectingMapData) {
+                    $this->_state = Horde_SyncMl_Sync::STATE_COMPLETED;
+                } else {
+                    $this->_state = Horde_SyncMl_Sync::STATE_MAP;
+                }
+                break;
+            case Horde_SyncMl_Sync::STATE_MAP:
                 $this->_state = Horde_SyncMl_Sync::STATE_COMPLETED;
-            } else {
-                $this->_state = Horde_SyncMl_Sync::STATE_MAP;
-            }
-            break;
-        case Horde_SyncMl_Sync::STATE_MAP:
-            $this->_state = Horde_SyncMl_Sync::STATE_COMPLETED;
-            break;
+                break;
         }
     }
 
@@ -760,10 +865,10 @@ class Horde_SyncMl_Sync
             /* Changes not compiled yet: not pending: */
             return false;
         }
- 
-        return (count($this->_server_adds) + count($this->_server_replaces) + count($this->_server_deletes) + (int)(bool)$this->_server_largeobj) > 0;
+
+        return (count($this->_server_adds) + count($this->_server_replaces) + count($this->_server_deletes) + (int) (bool) $this->_server_largeobj) > 0;
     }
- 
+
     public function addSyncReceived()
     {
         $this->_syncsReceived++;
@@ -786,17 +891,19 @@ class Horde_SyncMl_Sync
      */
     public function closeSync()
     {
-        $GLOBALS['backend']->writeSyncAnchors($this->_targetLocURI,
-                                              $this->_clientAnchorNext,
-                                              $this->_serverAnchorNext);
+        $GLOBALS['backend']->writeSyncAnchors(
+            $this->_targetLocURI,
+            $this->_clientAnchorNext,
+            $this->_serverAnchorNext
+        );
 
         $s = sprintf(
             'Finished sync of database %s user %s dev %s. Failures: %d; '
             . 'changes from client (Add, Replace, Delete, AddReplaces): %d, %d, %d, %d; '
             . 'changes from server (Add, Replace, Delete): %d, %d, %d',
             $this->_targetLocURI,
-       $GLOBALS['backend']->getuser(),
-       $GLOBALS['backend']->getSyncDeviceID(),
+            $GLOBALS['backend']->getuser(),
+            $GLOBALS['backend']->getSyncDeviceID(),
             $this->_errors,
             $this->_client_add_count,
             $this->_client_replace_count,
@@ -804,7 +911,8 @@ class Horde_SyncMl_Sync
             $this->_client_addreplaces,
             $this->_server_add_count,
             $this->_server_replace_count,
-            $this->_server_delete_count);
+            $this->_server_delete_count
+        );
         $GLOBALS['backend']->logMessage($s, 'INFO');
     }
 
@@ -837,9 +945,9 @@ class Horde_SyncMl_Sync
     {
         $device = $GLOBALS['backend']->state->getDevice();
 
-        if ($GLOBALS['backend']->normalize($databaseURI) == 'calendar' &&
-            $device->handleTasksInCalendar() &&
-            isset($this->_server_task_adds[$suid])) {
+        if ($GLOBALS['backend']->normalize($databaseURI) == 'calendar'
+            && $device->handleTasksInCalendar()
+            && isset($this->_server_task_adds[$suid])) {
             $db = $this->_taskToCalendar($GLOBALS['backend']->normalize($databaseURI));
         } else {
             $db = $databaseURI;
@@ -848,7 +956,9 @@ class Horde_SyncMl_Sync
         $GLOBALS['backend']->createUidMap($db, $cuid, $suid);
         $GLOBALS['backend']->logMessage(
             'Created map for client id ' . $cuid . ' and server id ' . $suid
-            . ' in database ' . $db, 'DEBUG');
+            . ' in database ' . $db,
+            'DEBUG'
+        );
     }
 
     /**
@@ -863,7 +973,7 @@ class Horde_SyncMl_Sync
     public function getServerChange($change, $id)
     {
         $property = '_server_' . $change . 's';
-        return isset($this->{$property[$id]}) ? $this->{$property[$id]} : null;
+        return $this->{$property[$id]} ?? null;
     }
 
     /**
@@ -901,7 +1011,7 @@ class Horde_SyncMl_Sync
     {
         return str_replace('calendar', 'tasks', $databaseURI);
     }
-    
+
     /**
      * Get the next chunk from the cached large object with maximum length
      * of chunkLength or return false.
@@ -923,13 +1033,13 @@ class Horde_SyncMl_Sync
                     /* Error: no fitting chunk found; return empty string to finish partial sending. */
                     $chunkContent = '';
                     unset($this->_server_largeobj);
-                }                       
+                }
             } else {
                 unset($this->_server_largeobj);
             }
             return $chunkContent;
         } else {
             return false;
-        } 
+        }
     }
 }

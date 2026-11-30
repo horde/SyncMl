@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The Horde_SyncMl_Command_SyncHdr class provides a SyncML implementation of
  * the SyncHdr as defined in SyncML Representation Protocol, version 1.1,
@@ -7,7 +8,7 @@
  * SyncHdr is not really a sync command, but this class takes advantage of the
  * XML parser in Horde_SyncMl_Command.
  *
- * Copyright 2006-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2006-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -105,7 +106,7 @@ class Horde_SyncMl_Command_SyncHdr extends Horde_SyncMl_Command
      * @var integer
      */
     protected $_maxMsgSize;
-    
+
     /**
      * Maximum size of a SyncML object in bytes as specified by the
      * <Meta><MaxObjSize> element.
@@ -113,7 +114,7 @@ class Horde_SyncMl_Command_SyncHdr extends Horde_SyncMl_Command
      * @var integer
      */
     protected $_maxObjSize;
- 
+
     /**
      * End element handler for the XML parser, delegated from
      * Horde_SyncMl_ContentHandler::endElement().
@@ -124,64 +125,64 @@ class Horde_SyncMl_Command_SyncHdr extends Horde_SyncMl_Command
     public function endElement($uri, $element)
     {
         switch (count($this->_stack)) {
-        case 2:
-            if ($element == 'VerProto') {
-                // </VerProto></SyncHdr></SyncML>
-                if (trim($this->_chars) == 'SyncML/1.1') {
-                    $this->_version = 1;
-                } elseif (trim($this->_chars) == 'SyncML/1.2') {
-                    $this->_version = 2;
-                } else {
-                    $this->_version = 0;
+            case 2:
+                if ($element == 'VerProto') {
+                    // </VerProto></SyncHdr></SyncML>
+                    if (trim($this->_chars) == 'SyncML/1.1') {
+                        $this->_version = 1;
+                    } elseif (trim($this->_chars) == 'SyncML/1.2') {
+                        $this->_version = 2;
+                    } else {
+                        $this->_version = 0;
+                    }
+                } elseif ($element == 'SessionID') {
+                    // </SessionID></SyncHdr></SyncML>
+                    $this->_sessionID = trim($this->_chars);
+                } elseif ($element == 'MsgID') {
+                    // </MsgID></SyncHdr></SyncML>
+                    $this->_message = intval(trim($this->_chars));
                 }
-            } elseif ($element == 'SessionID') {
-                // </SessionID></SyncHdr></SyncML>
-                $this->_sessionID = trim($this->_chars);
-            } elseif ($element == 'MsgID') {
-                // </MsgID></SyncHdr></SyncML>
-                $this->_message = intval(trim($this->_chars));
-            }
-            break;
+                break;
 
-        case 3:
-            if ($element == 'LocURI') {
-                if ($this->_stack[1] == 'Source') {
-                    // </LocURI></Source></SyncHdr></SyncML>
-                    $this->_sourceURI = trim($this->_chars);
-                } elseif ($this->_stack[1] == 'Target') {
-                    // </LocURI></Target></SyncHdr></SyncML>
-                    $this->_targetURI = trim($this->_chars);
-                }
-            } elseif ($element == 'LocName') {
-                if ($this->_stack[1] == 'Source') {
-                    // </LocName></Source></SyncHdr></SyncML>
-                    $this->user = trim($this->_chars);
-                }
-            } elseif ($element == 'Data') {
+            case 3:
+                if ($element == 'LocURI') {
+                    if ($this->_stack[1] == 'Source') {
+                        // </LocURI></Source></SyncHdr></SyncML>
+                        $this->_sourceURI = trim($this->_chars);
+                    } elseif ($this->_stack[1] == 'Target') {
+                        // </LocURI></Target></SyncHdr></SyncML>
+                        $this->_targetURI = trim($this->_chars);
+                    }
+                } elseif ($element == 'LocName') {
+                    if ($this->_stack[1] == 'Source') {
+                        // </LocName></Source></SyncHdr></SyncML>
+                        $this->user = trim($this->_chars);
+                    }
+                } elseif ($element == 'Data') {
                     // </Data></Cred></SyncHdr></SyncML>
-                if ($this->_stack[1] == 'Cred') {
-                    $this->credData = trim($this->_chars);
+                    if ($this->_stack[1] == 'Cred') {
+                        $this->credData = trim($this->_chars);
+                    }
+                } elseif ($element == 'MaxMsgSize') {
+                    // </MaxMsgSize></Meta></SyncHdr></SyncML>
+                    $this->_maxMsgSize = intval($this->_chars);
+                } elseif ($element == 'MaxObjSize') {
+                    // </MaxObjSize></Meta></SyncHdr></SyncML>
+                    $this->_maxObjSize = intval($this->_chars);
                 }
-            } elseif ($element == 'MaxMsgSize') {
-                // </MaxMsgSize></Meta></SyncHdr></SyncML>
-                $this->_maxMsgSize = intval($this->_chars);
-            } elseif ($element == 'MaxObjSize') {
-                // </MaxObjSize></Meta></SyncHdr></SyncML>
-                $this->_maxObjSize = intval($this->_chars);
-            }
-            break;
+                break;
 
-        case 4:
-            if ($this->_stack[1] == 'Cred') {
-                if ($element == 'Format') {
-                    // </Format></Meta></Cred></SyncHdr></SyncML>
-                    $this->credFormat = trim($this->_chars);
-                } elseif ($element == 'Type') {
-                    // </Type></Meta></Cred></SyncHdr></SyncML>
-                    $this->credType = trim($this->_chars);
+            case 4:
+                if ($this->_stack[1] == 'Cred') {
+                    if ($element == 'Format') {
+                        // </Format></Meta></Cred></SyncHdr></SyncML>
+                        $this->credFormat = trim($this->_chars);
+                    } elseif ($element == 'Type') {
+                        // </Type></Meta></Cred></SyncHdr></SyncML>
+                        $this->credType = trim($this->_chars);
+                    }
                 }
-            }
-            break;
+                break;
         }
 
         parent::endElement($uri, $element);
@@ -199,10 +200,14 @@ class Horde_SyncMl_Command_SyncHdr extends Horde_SyncMl_Command
 
         if (!$backend->state) {
             $backend->logMessage(
-                'New session created: ' . session_id(), 'DEBUG');
-            $backend->state = new Horde_SyncMl_State($this->_sourceURI,
-                                               $this->user,
-                                               $this->_sessionID);
+                'New session created: ' . session_id(),
+                'DEBUG'
+            );
+            $backend->state = new Horde_SyncMl_State(
+                $this->_sourceURI,
+                $this->user,
+                $this->_sessionID
+            );
         } else {
             $backend->logMessage('Existing session continued: ' . session_id(), 'DEBUG');
         }
@@ -218,7 +223,7 @@ class Horde_SyncMl_Command_SyncHdr extends Horde_SyncMl_Command
         if (!empty($this->_maxObjSize)) {
             $backend->state->maxObjSize = $this->_maxObjSize;
         }
- 
+
         $backend->setupState();
     }
 }

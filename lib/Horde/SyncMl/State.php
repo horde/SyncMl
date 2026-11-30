@@ -1,8 +1,9 @@
 <?php
+
 /**
  * The Horde_SyncMl_State class provides a SyncML state object.
  *
- * Copyright 2003-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2003-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -123,7 +124,7 @@ class Horde_SyncMl_State
      *
      * @var array
      */
-    protected $_syncs = array();
+    protected $_syncs = [];
 
     /**
      * The list of all server changes being sent to the client as a reference
@@ -131,7 +132,7 @@ class Horde_SyncMl_State
      *
      * @var array
      */
-    public $serverChanges = array();
+    public $serverChanges = [];
 
     /**
      * Name of the appropriate device driver.
@@ -232,21 +233,21 @@ class Horde_SyncMl_State
     public function setVersion($version)
     {
         switch ($version) {
-        case 1:
-            $this->_uri = Horde_SyncMl::NAME_SPACE_URI_SYNCML_1_1;
-            $this->uriMeta = Horde_SyncMl::NAME_SPACE_URI_METINF_1_1;
-            $this->uriDevInf = Horde_SyncMl::NAME_SPACE_URI_DEVINF_1_1;
-            break;
-        case 2:
-            $this->_uri = Horde_SyncMl::NAME_SPACE_URI_SYNCML_1_2;
-            $this->uriMeta = Horde_SyncMl::NAME_SPACE_URI_METINF_1_2;
-            $this->uriDevInf = Horde_SyncMl::NAME_SPACE_URI_DEVINF_1_2;
-            break;
-        default:
-            $this->_uri = Horde_SyncMl::NAME_SPACE_URI_SYNCML;
-            $this->uriMeta = Horde_SyncMl::NAME_SPACE_URI_METINF;
-            $this->uriDevInf = Horde_SyncMl::NAME_SPACE_URI_DEVINF;
-            break;
+            case 1:
+                $this->_uri = Horde_SyncMl::NAME_SPACE_URI_SYNCML_1_1;
+                $this->uriMeta = Horde_SyncMl::NAME_SPACE_URI_METINF_1_1;
+                $this->uriDevInf = Horde_SyncMl::NAME_SPACE_URI_DEVINF_1_1;
+                break;
+            case 2:
+                $this->_uri = Horde_SyncMl::NAME_SPACE_URI_SYNCML_1_2;
+                $this->uriMeta = Horde_SyncMl::NAME_SPACE_URI_METINF_1_2;
+                $this->uriDevInf = Horde_SyncMl::NAME_SPACE_URI_DEVINF_1_2;
+                break;
+            default:
+                $this->_uri = Horde_SyncMl::NAME_SPACE_URI_SYNCML;
+                $this->uriMeta = Horde_SyncMl::NAME_SPACE_URI_METINF;
+                $this->uriDevInf = Horde_SyncMl::NAME_SPACE_URI_DEVINF;
+                break;
         }
 
         $this->version = $version;
@@ -281,20 +282,20 @@ class Horde_SyncMl_State
             $si = $this->sourceURI;
             $di = $this->deviceInfo;
 
-            if (stristr($si, 'sync4j') !== false ||
-                stristr($si, 'sc-pim') !== false ||
-                stristr($si, 'fol-') !== false ||
-                stristr($si, 'fwm-') !== false ||
-                stristr($si, 'fbb-') !== false) {
+            if (stristr($si, 'sync4j') !== false
+                || stristr($si, 'sc-pim') !== false
+                || stristr($si, 'fol-') !== false
+                || stristr($si, 'fwm-') !== false
+                || stristr($si, 'fbb-') !== false) {
                 $this->_deviceDriver = 'Sync4j';
-            } elseif (!empty($di->Man) &&
-                      (stristr($di->Man, 'Sony Ericsson') !== false ||
-                       stristr($di->Mod, 'A1000') !== false)) {
+            } elseif (!empty($di->Man)
+                      && (stristr($di->Man, 'Sony Ericsson') !== false
+                       || stristr($di->Mod, 'A1000') !== false)) {
                 /* The Morola A1000 has a similar (UIQ) firmware as the
                  * P800: */
                 $this->_deviceDriver = 'P800';
-            } elseif (!empty($di->Man) &&
-                      stristr($di->Man, 'nokia') !== false) {
+            } elseif (!empty($di->Man)
+                      && stristr($di->Man, 'nokia') !== false) {
                 $this->_deviceDriver = 'Nokia';
             } elseif (stristr($si, 'fmz-') !== false) {
                 $this->_deviceDriver = 'Sync4JMozilla';
@@ -364,7 +365,7 @@ class Horde_SyncMl_State
      */
     public function getPendingSyncs()
     {
-        $pending = array();
+        $pending = [];
         if (is_array($this->_syncs)) {
             foreach ($this->_syncs as $target => $sync) {
                 if ($sync->hasPendingElements()) {

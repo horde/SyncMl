@@ -1,5 +1,6 @@
 #!/usr/bin/env php
 <?php
+
 /**
  * Script to test the SyncML implementation.
  *
@@ -9,7 +10,7 @@
  * See http://wiki.horde.org/SyncHowTo for a description how to create a test
  * case.
  *
- * Copyright 2006-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2006-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -39,13 +40,13 @@ define('SYNCMLTEST_USERNAME', 'syncmltest');
 
 // Setup default backend parameters:
 $syncml_backend_driver = 'Horde';
-$syncml_backend_parms = array(
+$syncml_backend_parms = [
     /* debug output to this dir, must be writeable be web server: */
-    'debug_dir' => Horde::getTempDir().'/sync',
+    'debug_dir' => Horde::getTempDir() . '/sync',
     /* log all (wb)xml packets received or sent to debug_dir: */
     'debug_files' => true,
     /* Log everything: */
-    'log_level' => 'DEBUG');
+    'log_level' => 'DEBUG'];
 
 /* Get any options. */
 if (!isset($argv)) {
@@ -61,16 +62,16 @@ while ($arg = array_shift($argv)) {
     } elseif (strstr($arg, '--setup')) {
         $testsetuponly = true;
     } elseif (strstr($arg, '--url')) {
-        list(, $url) = explode('=', $arg);
+        [, $url] = explode('=', $arg);
     } elseif (strstr($arg, '--dir')) {
-        list(, $dir) = explode('=', $arg);
+        [, $dir] = explode('=', $arg);
     } elseif (strstr($arg, '--dsn')) {
-        list(, $dsn) = explode('=', $arg);
+        [, $dsn] = explode('=', $arg);
         $syncml_backend_parms['dsn'] = $dsn;
         $syncml_backend_driver = 'Sql';
     } elseif (strstr($arg, '--debug')) {
         if (strstr($arg, '=') !== false) {
-            list(, $debuglevel) = explode('=', $arg);
+            [, $debuglevel] = explode('=', $arg);
         } else {
             $debuglevel = 5;
         }
@@ -87,12 +88,14 @@ require_once 'SyncML/Backend.php';
 /* Do Horde includes if test for horde backend: */
 if ($syncml_backend_driver == 'Horde') {
     require_once __DIR__ . '/../../../lib/Application.php';
-    Horde_Registry::appInit('horde', array('cli' => true, 'session_control' => 'none'));
+    Horde_Registry::appInit('horde', ['cli' => true, 'session_control' => 'none']);
 }
 
 if (!empty($testsetuponly)) {
-    $testbackend = Horde_SyncMl_Backend::factory($syncml_backend_driver,
-                                           $syncml_backend_parms);
+    $testbackend = Horde_SyncMl_Backend::factory(
+        $syncml_backend_driver,
+        $syncml_backend_parms
+    );
     $testbackend->testSetup(SYNCMLTEST_USERNAME, 'syncmltest');
     echo "Test setup for user syncmltest done. Now you can start to record a test case.\n";
     exit(0);
@@ -102,7 +105,7 @@ if (!empty($testsetuponly)) {
 $skipcleanup = false;
 
 /* mapping from LocUris to UIDs. Currently unused */
-$mapping_locuri2uid = array();
+$mapping_locuri2uid = [];
 
 /* The actual testing takes place her: */
 if (!empty($dir)) {
@@ -152,7 +155,7 @@ function check($name, $r, $ref, $packetnum = 'unknown')
 
     /* various tweaking: */
     // case issues:
-    $search = array(
+    $search = [
         '| xmlns="syncml:SYNCML1.1"|i',
         '|<DevID>.*?</DevID>|i',
         '|<\?xml[^>]*>|i',
@@ -169,9 +172,9 @@ function check($name, $r, $ref, $packetnum = 'unknown')
 
         '|<Data>\s*(.*?)\s*</Data>|s',
         '/\r/',
-        '/\n/');
+        '/\n/'];
 
-    $replace = array(
+    $replace = [
         ' xmlns="syncml:SYNCML1.1"',
         '<DevID>IGNORED</DevID>',
         '',
@@ -188,14 +191,14 @@ function check($name, $r, $ref, $packetnum = 'unknown')
 
         '<Data>$1</Data>',
         '\r',
-        '\n');
+        '\n'];
 
     $r   = preg_replace($search, $replace, $r);
     $ref = preg_replace($search, $replace, $ref);
 
     if (strcasecmp($r, $ref) !== 0) {
         echo "Error in test case $name packet $packetnum\nReference:\n$ref\nResult:\n$r\n";
-        for($i = 0; $r[$i] == $ref[$i] && $i <= strlen($r); ++$i) {
+        for ($i = 0; $r[$i] == $ref[$i] && $i <= strlen($r); ++$i) {
             // Noop.
         }
         echo "at position $i\n";
@@ -213,13 +216,15 @@ function getResponse($data)
 {
     if (!empty($GLOBALS['url'])) {
         /* Call externally using curl. */
-        $tmpfile = tempnam('tmp','syncmltest');
+        $tmpfile = tempnam('tmp', 'syncmltest');
         $fh = fopen($tmpfile, 'w');
         fwrite($fh, $data);
         fclose($fh);
-        $output = shell_exec(sprintf('curl -s -H "Content-Type: application/vnd.syncml+xml" --data-binary @%s "%s"',
-                                     $tmpfile,
-                                     $GLOBALS['url']));
+        $output = shell_exec(sprintf(
+            'curl -s -H "Content-Type: application/vnd.syncml+xml" --data-binary @%s "%s"',
+            $tmpfile,
+            $GLOBALS['url']
+        ));
         unlink($tmpfile);
         return $output;
     }
@@ -227,7 +232,8 @@ function getResponse($data)
     /* Create and setup the test backend */
     $GLOBALS['backend'] = Horde_SyncMl_Backend::factory(
         $GLOBALS['syncml_backend_driver'],
-        $GLOBALS['syncml_backend_parms']);
+        $GLOBALS['syncml_backend_parms']
+    );
     $h = new Horde_SyncMl_ContentHandler();
     $response = $h->process($data, 'application/vnd.syncml+xml');
     $GLOBALS['backend']->close();
@@ -238,7 +244,7 @@ function getUIDs($data)
 {
     // <LocURI>20060130082509.4nz5ng6sm9wk@127.0.0.1</LocURI>
     if (!preg_match('|<Sync>.*</Sync>|s', $data, $m)) {
-        return array();
+        return [];
     }
     $data = $m[0];
     // echo $data;
@@ -252,28 +258,30 @@ function getUIDs($data)
 /* Decode sync4j base64 decoded data for readable debug outout. */
 function decodebase64data($s)
 {
-    return  preg_replace_callback('|(?<=<Data>)[0-9a-zA-Z\+\/=]{6,}(?=</Data>)|i',
-                                  create_function('$matches','return base64_decode($matches[0]);'),
-                                  $s);
+    return  preg_replace_callback(
+        '|(?<=<Data>)[0-9a-zA-Z\+\/=]{6,}(?=</Data>)|i',
+        create_function('$matches', 'return base64_decode($matches[0]);'),
+        $s
+    );
 
 }
 
-function convertAnchors(&$ref,$r, $anchor = '')
+function convertAnchors(&$ref, $r, $anchor = '')
 {
     if ($anchor) {
         $count = preg_match_all('|<Last>(\d+)</Last>|i', $ref, $m);
-        if ($count > 0 ) {
-            $temp = $m[1][$count-1];
+        if ($count > 0) {
+            $temp = $m[1][$count - 1];
         }
-        $ref = str_replace("<Last>$temp</Last>", "<Last>$anchor</Last>" , $ref);
+        $ref = str_replace("<Last>$temp</Last>", "<Last>$anchor</Last>", $ref);
     }
     $count =  preg_match_all('|<Next>(\d+)</Next>|i', $r, $m);
-    if ($count > 0 ) {
-        $anchor = $m[1][$count-1];
+    if ($count > 0) {
+        $anchor = $m[1][$count - 1];
         $count = preg_match_all('|<Next>(\d+)</Next>|i', $ref, $m);
-        if ($count > 0 ) {
-            $temp = $m[1][$count-1];
-            $ref = str_replace("<Next>$temp</Next>", "<Next>$anchor</Next>" , $ref);
+        if ($count > 0) {
+            $temp = $m[1][$count - 1];
+            $ref = str_replace("<Next>$temp</Next>", "<Next>$anchor</Next>", $ref);
         }
     } else {
         $anchor = '';
@@ -292,7 +300,7 @@ function testSession($name, $startnumber, &$anchor)
 {
     global $debuglevel;
 
-    $uids = $refuids = array();
+    $uids = $refuids = [];
 
     $number = $startnumber;
     while ($ref = getServer($name, $number)) {
@@ -345,12 +353,12 @@ function testSession($name, $startnumber, &$anchor)
 function parse_map($content)
 {
 
-/* Example:
-<MapItem>
-<Target><LocURI>20060610121904.4svcwdpc5lkw@voltaire.local</LocURI></Target>
-<Source><LocURI>000000004FCBE97B738E984EAF085560B1DD2D50A4412000</LocURI></Source>
-</MapItem>
-*/
+    /* Example:
+    <MapItem>
+    <Target><LocURI>20060610121904.4svcwdpc5lkw@voltaire.local</LocURI></Target>
+    <Source><LocURI>000000004FCBE97B738E984EAF085560B1DD2D50A4412000</LocURI></Source>
+    </MapItem>
+    */
 
     global $mapping_locuri2uid;
     if (preg_match_all('|<MapItem>\s*<Target>\s*<LocURI>(.*?)</LocURI>.*?<Source>\s*<LocURI>(.*?)</LocURI>.*?</MapItem>|si', $content, $m, PREG_SET_ORDER)) {
@@ -399,50 +407,53 @@ function testPre($name, $number)
         return;
     }
 
-    $ref1 = str_replace(array('<![CDATA[', ']]>', '<?xml version="1.0"?><!DOCTYPE SyncML PUBLIC "-//SYNCML//DTD SyncML 1.1//EN" "http://www.syncml.org/docs/syncml_represent_v11_20020213.dtd">'),
-                        '', $ref1);
+    $ref1 = str_replace(
+        ['<![CDATA[', ']]>', '<?xml version="1.0"?><!DOCTYPE SyncML PUBLIC "-//SYNCML//DTD SyncML 1.1//EN" "http://www.syncml.org/docs/syncml_represent_v11_20020213.dtd">'],
+        '',
+        $ref1
+    );
 
     // Check for Adds.
     if (preg_match_all('|<Add>.*?<type[^>]*>(.*?)</type>.*?<LocURI[^>]*>(.*?)</LocURI>.*?<data[^>]*>(.*?)</data>.*?</Add|si', $ref1, $m, PREG_SET_ORDER)) {
         foreach ($m as $c) {
-            list(, $contentType, $locuri, $data) = $c;
+            [, $contentType, $locuri, $data] = $c;
             // Some Sync4j tweaking.
             switch (Horde_String::lower($contentType)) {
-            case 'text/x-s4j-sifn' :
-                $data = Horde_SyncMl_Device_sync4j::sif2vnote(base64_decode($data));
-                $contentType = 'text/x-vnote';
-                $service = 'notes';
-                break;
+                case 'text/x-s4j-sifn' :
+                    $data = Horde_SyncMl_Device_sync4j::sif2vnote(base64_decode($data));
+                    $contentType = 'text/x-vnote';
+                    $service = 'notes';
+                    break;
 
-            case 'text/x-s4j-sifc' :
-                $data = Horde_SyncMl_Device_sync4j::sif2vcard(base64_decode($data));
-                $contentType = 'text/x-vcard';
-                $service = 'contacts';
-                break;
+                case 'text/x-s4j-sifc' :
+                    $data = Horde_SyncMl_Device_sync4j::sif2vcard(base64_decode($data));
+                    $contentType = 'text/x-vcard';
+                    $service = 'contacts';
+                    break;
 
-            case 'text/x-s4j-sife' :
-                $data = Horde_SyncMl_Device_sync4j::sif2vevent(base64_decode($data));
-                $contentType = 'text/calendar';
-                $service = 'calendar';
-                break;
-
-            case 'text/x-s4j-sift' :
-                $data = Horde_SyncMl_Device_sync4j::sif2vtodo(base64_decode($data));
-                $contentType = 'text/calendar';
-                $service = 'tasks';
-                break;
-
-            case 'text/x-vcalendar':
-            case 'text/calendar':
-                if (preg_match('/(\r\n|\r|\n)BEGIN:\s*VTODO/', $data)) {
-                    $service = 'tasks';
-                } else {
+                case 'text/x-s4j-sife' :
+                    $data = Horde_SyncMl_Device_sync4j::sif2vevent(base64_decode($data));
+                    $contentType = 'text/calendar';
                     $service = 'calendar';
-                }
-                break;
+                    break;
 
-            default:
-                throw new Horde_Exception("Unable to find service for contentType=$contentType");
+                case 'text/x-s4j-sift' :
+                    $data = Horde_SyncMl_Device_sync4j::sif2vtodo(base64_decode($data));
+                    $contentType = 'text/calendar';
+                    $service = 'tasks';
+                    break;
+
+                case 'text/x-vcalendar':
+                case 'text/calendar':
+                    if (preg_match('/(\r\n|\r|\n)BEGIN:\s*VTODO/', $data)) {
+                        $service = 'tasks';
+                    } else {
+                        $service = 'calendar';
+                    }
+                    break;
+
+                default:
+                    throw new Horde_Exception("Unable to find service for contentType=$contentType");
             }
 
             $result = $GLOBALS['testbackend']->addEntry($service, $data, $contentType);
@@ -467,48 +478,48 @@ function testPre($name, $number)
     // Check for Replaces.
     if (preg_match_all('|<Replace>.*?<type[^>]*>(.*?)</type>.*?<LocURI[^>]*>(.*?)</LocURI>.*?<data[^>]*>(.*?)</data>.*?</Replace|si', $ref1, $m, PREG_SET_ORDER)) {
         foreach ($m as $c) {
-            list(, $contentType, $locuri, $data) = $c;
+            [, $contentType, $locuri, $data] = $c;
             // Some Sync4j tweaking.
             switch (Horde_String::lower($contentType)) {
-            case 'sif/note' :
-            case 'text/x-s4j-sifn' :
-                $data = Horde_SyncMl_Device_sync4j::sif2vnote(base64_decode($data));
-                $contentType = 'text/x-vnote';
-                $service = 'notes';
-                break;
+                case 'sif/note' :
+                case 'text/x-s4j-sifn' :
+                    $data = Horde_SyncMl_Device_sync4j::sif2vnote(base64_decode($data));
+                    $contentType = 'text/x-vnote';
+                    $service = 'notes';
+                    break;
 
-            case 'sif/contact' :
-            case 'text/x-s4j-sifc' :
-                $data = Horde_SyncMl_Device_sync4j::sif2vcard(base64_decode($data));
-                $contentType = 'text/x-vcard';
-                $service = 'contacts';
-                break;
+                case 'sif/contact' :
+                case 'text/x-s4j-sifc' :
+                    $data = Horde_SyncMl_Device_sync4j::sif2vcard(base64_decode($data));
+                    $contentType = 'text/x-vcard';
+                    $service = 'contacts';
+                    break;
 
-            case 'sif/calendar' :
-            case 'text/x-s4j-sife' :
-                $data = Horde_SyncMl_Device_sync4j::sif2vevent(base64_decode($data));
-                $contentType = 'text/calendar';
-                $service = 'calendar';
-                break;
-
-            case 'sif/task' :
-            case 'text/x-s4j-sift' :
-                $data = Horde_SyncMl_Device_sync4j::sif2vtodo(base64_decode($data));
-                $contentType = 'text/calendar';
-                $service = 'tasks';
-                break;
-
-            case 'text/x-vcalendar':
-            case 'text/calendar':
-                if (preg_match('/(\r\n|\r|\n)BEGIN:\s*VTODO/', $data)) {
-                    $service = 'tasks';
-                } else {
+                case 'sif/calendar' :
+                case 'text/x-s4j-sife' :
+                    $data = Horde_SyncMl_Device_sync4j::sif2vevent(base64_decode($data));
+                    $contentType = 'text/calendar';
                     $service = 'calendar';
-                }
-                break;
+                    break;
 
-            default:
-                throw new Horde_Exception("Unable to find service for contentType=$contentType");
+                case 'sif/task' :
+                case 'text/x-s4j-sift' :
+                    $data = Horde_SyncMl_Device_sync4j::sif2vtodo(base64_decode($data));
+                    $contentType = 'text/calendar';
+                    $service = 'tasks';
+                    break;
+
+                case 'text/x-vcalendar':
+                case 'text/calendar':
+                    if (preg_match('/(\r\n|\r|\n)BEGIN:\s*VTODO/', $data)) {
+                        $service = 'tasks';
+                    } else {
+                        $service = 'calendar';
+                    }
+                    break;
+
+                default:
+                    throw new Horde_Exception("Unable to find service for contentType=$contentType");
             }
 
             /* Get SUID. */
@@ -536,7 +547,7 @@ function testPre($name, $number)
     // <Delete><CmdID>5</CmdID><Item><Target><LocURI>1798147</LocURI></Target></Item></Delete>
     if (preg_match_all('|<Delete>.*?<Target>\s*<LocURI>(.*?)</LocURI>|si', $ref1, $m, PREG_SET_ORDER)) {
         foreach ($m as $d) {
-            list(, $locuri) = $d;
+            [, $locuri] = $d;
 
             /* Get SUID. */
             $service = $GLOBALS['service'];
@@ -579,7 +590,8 @@ function test($name)
     system($GLOBALS['this_script'] . ' --setup');
     $GLOBALS['testbackend'] = Horde_SyncMl_Backend::factory(
         $GLOBALS['syncml_backend_driver'],
-        $GLOBALS['syncml_backend_parms']);
+        $GLOBALS['syncml_backend_parms']
+    );
     $GLOBALS['testbackend']->testStart(SYNCMLTEST_USERNAME, 'syncmltest');
 
     $packetNum = 10;
@@ -616,14 +628,14 @@ function sortChanges($content)
         //        var_dump($eles);
         //        var_dump($m);
         usort($eles, 'cmp');
-        $r = $m[1] . implode('',$eles) . $m[2];
+        $r = $m[1] . implode('', $eles) . $m[2];
         if (strlen($r) != strlen($bak)) {
             echo "error!\nbefore: $bak\nafter:  $r\n";
             var_dump($m);
             throw new Horde_Exception('failed');
         }
         // the CmdID may no longer fit. So we have to remove this:
-        $r = preg_replace('|<CmdID>[^<]*</CmdID>|','<CmdID>IGNORED</CmdID>', $r);
+        $r = preg_replace('|<CmdID>[^<]*</CmdID>|', '<CmdID>IGNORED</CmdID>', $r);
         //echo 'sorted: ' . implode('',$eles) . "\n";
         return $r;
     }
@@ -638,12 +650,12 @@ function cmp($a, $b)
         $a = $m[0];
         //echo "MATCH: $a\n";
     } else {
-        $a = preg_replace('|<LocURI>.*?<LocURI>|s','', $a);
+        $a = preg_replace('|<LocURI>.*?<LocURI>|s', '', $a);
     }
     if (preg_match('|<Data>.*?</Data>|si', $b, $m)) {
         $b = $m[0];
     } else {
-        $b = preg_replace('|<LocURI>.*?<LocURI>|s','', $b);
+        $b = preg_replace('|<LocURI>.*?<LocURI>|s', '', $b);
     }
 
     if ($a == $b) {
@@ -660,18 +672,18 @@ function print_usage($message = '')
     }
 
     echo <<<USAGE
-Usage: testsync.php [OPTIONS]
+        Usage: testsync.php [OPTIONS]
 
-Possible options:
-  --url=RPCURL  Use curl to simulate access to URL for rpc.php. If not
-                specified, rpc.php is called internally.
-  --dir=DIR     Run test with data in directory DIR. If not spefied use
-                all directories starting with testcase_.
-  --setup       Don not run any tests. Just create test user syncmltest with
-                clean database. This does the setup before recording a test
-                case.
-  --debug       Produce some debug output.
+        Possible options:
+          --url=RPCURL  Use curl to simulate access to URL for rpc.php. If not
+                        specified, rpc.php is called internally.
+          --dir=DIR     Run test with data in directory DIR. If not spefied use
+                        all directories starting with testcase_.
+          --setup       Don not run any tests. Just create test user syncmltest with
+                        clean database. This does the setup before recording a test
+                        case.
+          --debug       Produce some debug output.
 
-USAGE;
+        USAGE;
     exit;
 }

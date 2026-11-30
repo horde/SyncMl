@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The Horde_SyncMl_Command_Sync class provides a SyncML implementation of the
  * Sync command as defined in SyncML Representation Protocol, version 1.1,
@@ -15,7 +16,7 @@
  * modifications are sent back to the client by the handleSync() method which
  * is called from within the output method.
  *
- * Copyright 2005-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2005-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -59,7 +60,7 @@ class Horde_SyncMl_Command_Sync extends Horde_SyncMl_Command
      *
      * @var array
      */
-    protected $_syncElements = array();
+    protected $_syncElements = [];
 
     /**
      * The MIME content type of the currently parsed sync command as specified
@@ -123,33 +124,34 @@ class Horde_SyncMl_Command_Sync extends Horde_SyncMl_Command
         $state = $GLOBALS['backend']->state;
 
         switch (count($this->_stack)) {
-        case 2:
-            if ($element == 'Replace' ||
-                $element == 'Add' ||
-                $element == 'Delete') {
-                $this->_contentType = 'text/plain';
-                $this->_elementType = $element;
-                $this->_itemSize = null;
-            }
-            break;
-
-        case 3:
-            if ($element == 'Item') {
-                if (isset($state->curSyncItem)) {
-                    // Copy from state in case of <MoreData>.
-                    $this->_curItem = $state->curSyncItem;
-                    // Set CmdID to the current CmdId, not the initial one
-                    // from the first message.
-                    $this->_curItem->cmdID = $this->_itemCmdID;
-                } else {
-                    $this->_curItem = new Horde_SyncMl_SyncElement(
-                        $state->getSync($this->_targetURI),
-                        $this->_elementType,
-                        $this->_itemCmdID,
-                        $this->_itemSize);
+            case 2:
+                if ($element == 'Replace'
+                    || $element == 'Add'
+                    || $element == 'Delete') {
+                    $this->_contentType = 'text/plain';
+                    $this->_elementType = $element;
+                    $this->_itemSize = null;
                 }
-                $this->_itemMoreData = false;
-            }
+                break;
+
+            case 3:
+                if ($element == 'Item') {
+                    if (isset($state->curSyncItem)) {
+                        // Copy from state in case of <MoreData>.
+                        $this->_curItem = $state->curSyncItem;
+                        // Set CmdID to the current CmdId, not the initial one
+                        // from the first message.
+                        $this->_curItem->cmdID = $this->_itemCmdID;
+                    } else {
+                        $this->_curItem = new Horde_SyncMl_SyncElement(
+                            $state->getSync($this->_targetURI),
+                            $this->_elementType,
+                            $this->_itemCmdID,
+                            $this->_itemSize
+                        );
+                    }
+                    $this->_itemMoreData = false;
+                }
         }
     }
 
@@ -163,111 +165,111 @@ class Horde_SyncMl_Command_Sync extends Horde_SyncMl_Command
     public function endElement($uri, $element)
     {
         switch (count($this->_stack)) {
-        case 3:
-            switch ($element) {
-            case 'LocURI':
-                if (!isset($this->_currentSyncElement)) {
-                    if ($this->_stack[1] == 'Source') {
-                        $this->_sourceURI = trim($this->_chars);
-                    } elseif ($this->_stack[1] == 'Target') {
-                        $this->_targetURI = trim($this->_chars);
-                    }
+            case 3:
+                switch ($element) {
+                    case 'LocURI':
+                        if (!isset($this->_currentSyncElement)) {
+                            if ($this->_stack[1] == 'Source') {
+                                $this->_sourceURI = trim($this->_chars);
+                            } elseif ($this->_stack[1] == 'Target') {
+                                $this->_targetURI = trim($this->_chars);
+                            }
+                        }
+                        break;
+
+                    case 'Item':
+                        if ($this->_itemMoreData) {
+                            // Store to continue in next session.
+                            $GLOBALS['backend']->state->curSyncItem = $this->_curItem;
+                        } else {
+                            // Finished. Store to syncElements[].
+                            if (empty($this->_curItem->contentType)) {
+                                $this->_curItem->contentType = $this->_contentType;
+                            }
+                            if (empty($this->_curItem->contentFormat)) {
+                                $this->_curItem->contentFormat = $this->_contentFormat;
+                            }
+
+                            $this->_syncElements[] = $this->_curItem;
+                            // @todo: check if size matches strlen(content) when
+                            // size>0, esp. in case of <MoreData>.
+
+                            // Unset the saved state item if it was not unset in
+                            // endElement().
+                            if (isset($GLOBALS['backend']->state->curSyncItem)) {
+                                unset($GLOBALS['backend']->state->curSyncItem);
+                            }
+
+                            unset($this->_curItem);
+                        }
+                        break;
+
+                    case 'CmdID':
+                        $this->_itemCmdID = trim($this->_chars);
+                        break;
                 }
                 break;
 
-            case 'Item':
-                if ($this->_itemMoreData) {
-                    // Store to continue in next session.
-                    $GLOBALS['backend']->state->curSyncItem = $this->_curItem;
-                } else {
-                    // Finished. Store to syncElements[].
-                    if (empty($this->_curItem->contentType)) {
-                        $this->_curItem->contentType = $this->_contentType;
-                    }
-                    if (empty($this->_curItem->contentFormat)) {
-                        $this->_curItem->contentFormat = $this->_contentFormat;
-                    }
-
-                    $this->_syncElements[] = $this->_curItem;
-                    // @todo: check if size matches strlen(content) when
-                    // size>0, esp. in case of <MoreData>.
-
-                    // Unset the saved state item if it was not unset in
-                    // endElement().
-                    if (isset($GLOBALS['backend']->state->curSyncItem)) {
-                        unset($GLOBALS['backend']->state->curSyncItem);
-                    }
-
-                    unset($this->_curItem);
+            case 4:
+                switch ($element) {
+                    case 'Format':
+                        if ($this->_stack[2] == 'Meta') {
+                            $this->_contentFormat = trim($this->_chars);
+                        }
+                        break;
+                    case 'Type':
+                        if ($this->_stack[2] == 'Meta') {
+                            $this->_contentType = trim($this->_chars);
+                        }
+                        break;
+                    case 'Data':
+                        // Trim only if we had a MoreData tag before to not corrupt
+                        // pictures.
+                        if (isset($GLOBALS['backend']->state->curSyncItem)) {
+                            $this->_curItem->content .= ltrim($this->_chars);
+                            unset($GLOBALS['backend']->state->curSyncItem);
+                        } else {
+                            // Don't trim, because we have to check the raw content's
+                            // size.
+                            $this->_curItem->content .= $this->_chars;
+                        }
+                        break;
+                    case 'MoreData':
+                        $this->_itemMoreData = true;
+                        break;
+                    case 'Size':
+                        $this->_itemSize = $this->_chars;
+                        break;
                 }
                 break;
 
-            case 'CmdID':
-                $this->_itemCmdID = trim($this->_chars);
-                break;
-            }
-            break;
+            case 5:
+                switch ($element) {
+                    case 'LocURI':
+                        if ($this->_stack[3] == 'Source') {
+                            $this->_curItem->cuid = trim($this->_chars);
+                        } elseif ($this->_stack[3] == 'Target') {
+                            // Not used: we ignore "suid proposals" from client.
+                        }
+                        break;
 
-        case 4:
-            switch ($element) {
-            case 'Format':
-                if ($this->_stack[2] == 'Meta') {
-                    $this->_contentFormat = trim($this->_chars);
-                }
-                break;
-            case 'Type':
-                if ($this->_stack[2] == 'Meta') {
-                    $this->_contentType = trim($this->_chars);
-                }
-                break;
-            case 'Data':
-                // Trim only if we had a MoreData tag before to not corrupt
-                // pictures.
-                if (isset($GLOBALS['backend']->state->curSyncItem)) {
-                    $this->_curItem->content .= ltrim($this->_chars);
-                    unset($GLOBALS['backend']->state->curSyncItem);
-                } else {
-                    // Don't trim, because we have to check the raw content's
-                    // size.
-                    $this->_curItem->content .= $this->_chars;
-                }
-                break;
-            case 'MoreData':
-                $this->_itemMoreData = true;
-                break;
-            case 'Size':
-                $this->_itemSize = $this->_chars;
-                break;
-            }
-            break;
+                    case 'Format':
+                        if ($this->_stack[3] == 'Meta') {
+                            $this->_curItem->contentFormat = trim($this->_chars);
+                        }
+                        break;
 
-        case 5:
-            switch ($element) {
-            case 'LocURI':
-                if ($this->_stack[3] == 'Source') {
-                    $this->_curItem->cuid = trim($this->_chars);
-                } elseif ($this->_stack[3] == 'Target') {
-                    // Not used: we ignore "suid proposals" from client.
+                    case 'Type':
+                        $this->_curItem->contentType = trim($this->_chars);
+                        break;
                 }
                 break;
 
-            case 'Format':
-                if ($this->_stack[3] == 'Meta') {
-                    $this->_curItem->contentFormat = trim($this->_chars);
+            case 6:
+                if ($element == 'Type') {
+                    $this->_curItem->contentType = trim($this->_chars);
                 }
                 break;
-
-            case 'Type':
-                $this->_curItem->contentType = trim($this->_chars);
-                break;
-            }
-            break;
-
-        case 6:
-            if ($element == 'Type') {
-                $this->_curItem->contentType = trim($this->_chars);
-            }
-            break;
         }
 
         parent::endElement($uri, $element);
@@ -282,24 +284,33 @@ class Horde_SyncMl_Command_Sync extends Horde_SyncMl_Command
 
         // Handle unauthenticated first.
         if (!$state->authenticated) {
-            $this->_outputHandler->outputStatus($this->_cmdID, $this->_cmdName,
-                                                Horde_SyncMl::RESPONSE_INVALID_CREDENTIALS);
+            $this->_outputHandler->outputStatus(
+                $this->_cmdID,
+                $this->_cmdName,
+                Horde_SyncMl::RESPONSE_INVALID_CREDENTIALS
+            );
             return;
         }
 
         if ($debug) {
             $sync = &$state->getSync($this->_targetURI);
-            $sync = new Horde_SyncMl_Sync(Horde_SyncMl::ALERT_TWO_WAY,
-                                    $this->_targetURI,
-                                    $this->_sourceURI,
-                                    0, 0, 0);
+            $sync = new Horde_SyncMl_Sync(
+                Horde_SyncMl::ALERT_TWO_WAY,
+                $this->_targetURI,
+                $this->_sourceURI,
+                0,
+                0,
+                0
+            );
         } else {
             $sync = &$state->getSync($this->_targetURI);
             $sync->addSyncReceived();
 
             if (!is_object($sync)) {
                 $GLOBALS['backend']->logMessage(
-                    'No sync object found for URI ' . $this->_targetURI, 'ERR');
+                    'No sync object found for URI ' . $this->_targetURI,
+                    'ERR'
+                );
                 // @todo: create meaningful status code here.
             }
         }
@@ -308,10 +319,13 @@ class Horde_SyncMl_Command_Sync extends Horde_SyncMl_Command
          * one sync is completed?
          * SE K750 expects Status response to be sent before Sync output
          * by server is produced. */
-        $this->_outputHandler->outputStatus($this->_cmdID, $this->_cmdName,
-                                            Horde_SyncMl::RESPONSE_OK,
-                                            $this->_targetURI,
-                                            $this->_sourceURI);
+        $this->_outputHandler->outputStatus(
+            $this->_cmdID,
+            $this->_cmdName,
+            Horde_SyncMl::RESPONSE_OK,
+            $this->_targetURI,
+            $this->_sourceURI
+        );
 
         // Here's where client modifications are processed.
         $device = $state->getDevice();
@@ -330,7 +344,8 @@ class Horde_SyncMl_Command_Sync extends Horde_SyncMl_Command
                 $state->curSyncItem->elementType,
                 Horde_SyncMl::RESPONSE_CHUNKED_ITEM_ACCEPTED_AND_BUFFERED,
                 '',
-                $state->curSyncItem->cuid);
+                $state->curSyncItem->cuid
+            );
             // @todo: check if we have to send Alert NEXT_MESSAGE here!
         }
     }
@@ -344,10 +359,12 @@ class Horde_SyncMl_Command_Sync extends Horde_SyncMl_Command
     protected function _outputStatus($element)
     {
         // @todo: produce valid status
-        $this->_outputHandler->outputStatus($element->cmdID,
-                                            $element->elementType,
-                                            $element->responseCode,
-                                            '',
-                                            $element->cuid);
+        $this->_outputHandler->outputStatus(
+            $element->cmdID,
+            $element->elementType,
+            $element->responseCode,
+            '',
+            $element->cuid
+        );
     }
 }

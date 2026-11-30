@@ -1,4 +1,5 @@
 <?php
+
 /**
  * A SyncML Backend provides the interface between the SyncML protocol and an
  * actual calendar or address book application. This "actual application" is
@@ -165,7 +166,7 @@
  *    to create a clean (empty) enviroment for the test user "syncmltest".  See
  *    the Horde_SyncMl_Backend_Sql implementation for details.
  *
- * Copyright 2005-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2005-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -177,15 +178,15 @@
 class Horde_SyncMl_Backend
 {
     /** Types of logfiles. See logFile() method. */
-    const LOGFILE_CLIENTMESSAGE = 1;
-    const LOGFILE_SERVERMESSAGE = 2;
-    const LOGFILE_DEVINF =        3;
-    const LOGFILE_DATA =          4;
+    public const LOGFILE_CLIENTMESSAGE = 1;
+    public const LOGFILE_SERVERMESSAGE = 2;
+    public const LOGFILE_DEVINF =        3;
+    public const LOGFILE_DATA =          4;
 
     /** Backend modes. */
-    const MODE_SERVER = 1;
-    const MODE_CLIENT = 2;
-    const MODE_TEST =   3;
+    public const MODE_SERVER = 1;
+    public const MODE_CLIENT = 2;
+    public const MODE_TEST =   3;
 
     /**
      * The State object.
@@ -287,7 +288,7 @@ class Horde_SyncMl_Backend
         }
 
         $this->logMessage('Backend of class ' . get_class($this) . ' created', 'DEBUG');
-     }
+    }
 
     /**
      * Attempts to return a concrete Horde_SyncMl_Backend instance based on $driver.
@@ -389,9 +390,7 @@ class Horde_SyncMl_Backend
      * Is called after the Horde_SyncMl_State object has been set up, either
      * restored from the session, or freshly created.
      */
-    public function setupState()
-    {
-    }
+    public function setupState() {}
 
     /**
      * Starts a PHP session.
@@ -401,9 +400,11 @@ class Horde_SyncMl_Backend
      * @param integer $backendMode  The backend mode, one of the
      *                              Horde_SyncMl_Backend::MODE_* constants.
      */
-    public function sessionStart($syncDeviceID, $sessionId,
-                          $backendMode = Horde_SyncMl_Backend::MODE_SERVER)
-    {
+    public function sessionStart(
+        $syncDeviceID,
+        $sessionId,
+        $backendMode = Horde_SyncMl_Backend::MODE_SERVER
+    ) {
         $this->_syncDeviceID = $syncDeviceID;
         $this->_backendMode = $backendMode;
 
@@ -446,18 +447,18 @@ class Horde_SyncMl_Backend
     {
         $database = $this->normalize($databaseURI);
 
-        switch($database) {
-        case 'tasks':
-        case 'calendar':
-        case 'notes':
-        case 'contacts':
-        case 'configuration':
-            return true;
+        switch ($database) {
+            case 'tasks':
+            case 'calendar':
+            case 'notes':
+            case 'contacts':
+            case 'configuration':
+                return true;
 
-        default:
-            $this->logMessage('Invalid database "' . $database
-                              . '". Try tasks, calendar, notes or contacts.', 'ERR');
-            return false;
+            default:
+                $this->logMessage('Invalid database "' . $database
+                                  . '". Try tasks, calendar, notes or contacts.', 'ERR');
+                return false;
         }
     }
 
@@ -480,9 +481,14 @@ class Horde_SyncMl_Backend
      *
      * @return mixed  True on success or a PEAR_Error object.
      */
-    public function getServerChanges($databaseURI, $from_ts, $to_ts, &$adds, &$mods,
-                              &$dels)
-    {
+    public function getServerChanges(
+        $databaseURI,
+        $from_ts,
+        $to_ts,
+        &$adds,
+        &$mods,
+        &$dels
+    ) {
         die('getServerChanges() not implemented!');
     }
 
@@ -596,42 +602,42 @@ class Horde_SyncMl_Backend
         }
 
         switch ($credType) {
-        case 'syncml:auth-basic':
-            list($username, $pwd) = explode(':', base64_decode($credData), 2);
-            $this->logMessage('Checking authentication for user ' . $username, 'DEBUG');
-            return $this->_checkAuthentication($username, $pwd);
+            case 'syncml:auth-basic':
+                [$username, $pwd] = explode(':', base64_decode($credData), 2);
+                $this->logMessage('Checking authentication for user ' . $username, 'DEBUG');
+                return $this->_checkAuthentication($username, $pwd);
 
-        case 'syncml:auth-md5':
-            /* syncml:auth-md5 only transfers hash values of passwords.
-             * Currently the syncml:auth-md5 hash scheme is not supported
-             * by the authentication backend. So we can't use Horde to do
-             * authentication. Instead here is a very crude direct manual hook:
-             * To allow authentication for a user 'dummy' with password 'sync',
-             * run
-             * php -r 'print base64_encode(pack("H*",md5("dummy:sync")));'
-             * from the command line. Then create an entry like
-             *  'dummy' => 'ZD1ZeisPeQs0qipHc9tEsw==' in the users array below,
-             * where the value is the command line output.
-             * This user/password combination is then accepted for md5-auth.
-             */
-            $users = array(
-                  // example for user dummy with pass pass:
-                  // 'dummy' => 'ZD1ZeisPeQs0qipHc9tEsw=='
-                          );
-            if (empty($users[$username])) {
+            case 'syncml:auth-md5':
+                /* syncml:auth-md5 only transfers hash values of passwords.
+                 * Currently the syncml:auth-md5 hash scheme is not supported
+                 * by the authentication backend. So we can't use Horde to do
+                 * authentication. Instead here is a very crude direct manual hook:
+                 * To allow authentication for a user 'dummy' with password 'sync',
+                 * run
+                 * php -r 'print base64_encode(pack("H*",md5("dummy:sync")));'
+                 * from the command line. Then create an entry like
+                 *  'dummy' => 'ZD1ZeisPeQs0qipHc9tEsw==' in the users array below,
+                 * where the value is the command line output.
+                 * This user/password combination is then accepted for md5-auth.
+                 */
+                $users = [
+                    // example for user dummy with pass pass:
+                    // 'dummy' => 'ZD1ZeisPeQs0qipHc9tEsw=='
+                ];
+                if (empty($users[$username])) {
+                    return false;
+                }
+
+                // @todo: nonce may be specified by client. Use it then.
+                $nonce = '';
+                if (base64_encode(pack('H*', md5($users[$username] . ':' . $nonce))) === $credData) {
+                    return $this->_setAuthenticated($username, $credData);
+                }
                 return false;
-            }
 
-            // @todo: nonce may be specified by client. Use it then.
-            $nonce = '';
-            if (base64_encode(pack('H*', md5($users[$username] . ':' . $nonce))) === $credData) {
-                return $this->_setAuthenticated($username, $credData);
-            }
-            return false;
-
-        default:
-            $this->logMessage('Unsupported authentication type ' . $credType, 'ERR');
-            return false;
+            default:
+                $this->logMessage('Unsupported authentication type ' . $credType, 'ERR');
+                return false;
         }
     }
 
@@ -686,10 +692,11 @@ class Horde_SyncMl_Backend
      * @param string $serverAnchorNext  The anchor as used internally by the
      *                                  server.
      */
-    public function writeSyncAnchors($databaseURI, $clientAnchorNext,
-                              $serverAnchorNext)
-    {
-    }
+    public function writeSyncAnchors(
+        $databaseURI,
+        $clientAnchorNext,
+        $serverAnchorNext
+    ) {}
 
     /**
      * Reads the previously written sync anchors from the database.
@@ -705,9 +712,7 @@ class Horde_SyncMl_Backend
      *                stored in previous writeSyncAnchor() calls. False if no
      *                data found.
      */
-    public function readSyncAnchors($databaseURI)
-    {
-    }
+    public function readSyncAnchors($databaseURI) {}
 
     /**
      * Creates a map entry to map between server and client IDs.
@@ -730,9 +735,7 @@ class Horde_SyncMl_Backend
      *                             duplicated). See key concept "Changes and
      *                             timestamps".
      */
-    public function createUidMap($databaseURI, $cuid, $suid, $timestamp = 0)
-    {
-    }
+    public function createUidMap($databaseURI, $cuid, $suid, $timestamp = 0) {}
 
     /**
      * Erases all mapping entries for one combination of user, device ID.
@@ -747,9 +750,7 @@ class Horde_SyncMl_Backend
      *                             optional parameters:
      *                             tasks?options=ignorecompleted.
      */
-    public function eraseMap($databaseURI)
-    {
-    }
+    public function eraseMap($databaseURI) {}
 
     /**
      * Logs a message in the backend.
@@ -794,32 +795,32 @@ class Horde_SyncMl_Backend
         // Internal logging to logtext
         if (is_string($this->_logtext)) {
             switch ($priority) {
-            case Horde_Log::EMERG:
-                $this->_logtext .= 'EMERG:  ';
-                break;
-            case Horde_Log::ALERT:
-                $this->_logtext .= 'ALERT:  ';
-                break;
-            case Horde_Log::CRIT:
-                $this->_logtext .= 'CRIT:   ';
-                break;
-            case Horde_Log::ERR:
-                $this->_logtext .= 'ERR:    ';
-                break;
-            case Horde_Log::WARN:
-                $this->_logtext .= 'WARNING:';
-                break;
-            case Horde_Log::NOTICE:
-                $this->_logtext .= 'NOTICE: ';
-                break;
-            case Horde_Log::INFO:
-                $this->_logtext .= 'INFO:   ';
-                break;
-            case Horde_Log::DEBUG:
-                $this->_logtext .= 'DEBUG:  ';
-                break;
-            default:
-                $this->_logtext .= 'UNKNOWN:';
+                case Horde_Log::EMERG:
+                    $this->_logtext .= 'EMERG:  ';
+                    break;
+                case Horde_Log::ALERT:
+                    $this->_logtext .= 'ALERT:  ';
+                    break;
+                case Horde_Log::CRIT:
+                    $this->_logtext .= 'CRIT:   ';
+                    break;
+                case Horde_Log::ERR:
+                    $this->_logtext .= 'ERR:    ';
+                    break;
+                case Horde_Log::WARN:
+                    $this->_logtext .= 'WARNING:';
+                    break;
+                case Horde_Log::NOTICE:
+                    $this->_logtext .= 'NOTICE: ';
+                    break;
+                case Horde_Log::INFO:
+                    $this->_logtext .= 'INFO:   ';
+                    break;
+                case Horde_Log::DEBUG:
+                    $this->_logtext .= 'DEBUG:  ';
+                    break;
+                default:
+                    $this->_logtext .= 'UNKNOWN:';
             }
             if (is_string($message)) {
                 $this->_logtext .= $message;
@@ -847,31 +848,31 @@ class Horde_SyncMl_Backend
         }
 
         switch ($type) {
-        case Horde_SyncMl_Backend::LOGFILE_CLIENTMESSAGE:
-            $filename = 'client_';
-            $mode = 'wb';
-            break;
-        case Horde_SyncMl_Backend::LOGFILE_SERVERMESSAGE:
-            $filename = 'server_';
-            $mode = 'wb';
-            break;
-        case Horde_SyncMl_Backend::LOGFILE_DEVINF:
-            $filename = 'devinf.txt';
-            $mode = 'wb';
-            break;
-        case Horde_SyncMl_Backend::LOGFILE_DATA:
-            $filename = 'data.txt';
-            $mode = 'a';
-            break;
-        default:
-            // Unkown type. Use $type as filename:
-            $filename = $type;
-            $mode = 'a';
-            break;
+            case Horde_SyncMl_Backend::LOGFILE_CLIENTMESSAGE:
+                $filename = 'client_';
+                $mode = 'wb';
+                break;
+            case Horde_SyncMl_Backend::LOGFILE_SERVERMESSAGE:
+                $filename = 'server_';
+                $mode = 'wb';
+                break;
+            case Horde_SyncMl_Backend::LOGFILE_DEVINF:
+                $filename = 'devinf.txt';
+                $mode = 'wb';
+                break;
+            case Horde_SyncMl_Backend::LOGFILE_DATA:
+                $filename = 'data.txt';
+                $mode = 'a';
+                break;
+            default:
+                // Unkown type. Use $type as filename:
+                $filename = $type;
+                $mode = 'a';
+                break;
         }
 
-        if ($type === Horde_SyncMl_Backend::LOGFILE_CLIENTMESSAGE ||
-            $type === Horde_SyncMl_Backend::LOGFILE_SERVERMESSAGE) {
+        if ($type === Horde_SyncMl_Backend::LOGFILE_CLIENTMESSAGE
+            || $type === Horde_SyncMl_Backend::LOGFILE_SERVERMESSAGE) {
             $packetNum = @intval(file_get_contents($this->_debugDir
                                                    . '/packetnum.txt'));
             if (empty($packetNum)) {
@@ -1002,33 +1003,34 @@ class Horde_SyncMl_Backend
     public function normalize($databaseURI)
     {
         $database = Horde_String::lower(
-            basename(preg_replace('|\?.*$|', '', $databaseURI)));
+            basename(preg_replace('|\?.*$|', '', $databaseURI))
+        );
 
         /* Convert some commonly encountered types to a fixed set of known
          * service names: */
-        switch($database) {
-        case 'contacts':
-        case 'contact':
-        case 'card':
-        case 'scard':
-            return 'contacts';
-        case 'calendar':
-        case 'event':
-        case 'events':
-        case 'cal':
-        case 'scal':
-            return 'calendar';
-        case 'notes':
-        case 'memo':
-        case 'note':
-        case 'snote':
-            return 'notes';
-        case 'tasks':
-        case 'task':
-        case 'stask':
-            return 'tasks';
-        default:
-            return $database;
+        switch ($database) {
+            case 'contacts':
+            case 'contact':
+            case 'card':
+            case 'scard':
+                return 'contacts';
+            case 'calendar':
+            case 'event':
+            case 'events':
+            case 'cal':
+            case 'scal':
+                return 'calendar';
+            case 'notes':
+            case 'memo':
+            case 'note':
+            case 'snote':
+                return 'notes';
+            case 'tasks':
+            case 'task':
+            case 'stask':
+                return 'tasks';
+            default:
+                return $database;
         }
     }
 

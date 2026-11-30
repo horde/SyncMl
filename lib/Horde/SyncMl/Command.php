@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The Horde_SyncMl_Command class provides a base class for handling all
  * <SyncBody> commands.
@@ -12,7 +13,7 @@
  * must be executed for a single SyncML command are handled by these objects,
  * by means of the handleCommand() method.
  *
- * Copyright 2003-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2003-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -45,7 +46,7 @@ class Horde_SyncMl_Command
      *
      * @var array
      */
-    protected $_stack = array();
+    protected $_stack = [];
 
     /**
      * Buffer for the parsed character data.
@@ -93,8 +94,8 @@ class Horde_SyncMl_Command
      */
     public function endElement($uri, $element)
     {
-        if (count($this->_stack) == 2 &&
-            $element == 'CmdID') {
+        if (count($this->_stack) == 2
+            && $element == 'CmdID') {
             $this->_cmdID = intval(trim($this->_chars));
         }
 
@@ -132,9 +133,7 @@ class Horde_SyncMl_Command
      *
      * @abstract
      */
-    public function handleCommand($debug = false)
-    {
-    }
+    public function handleCommand($debug = false) {}
 
     /**
      * Attempts to return a concrete Horde_SyncMl_Command instance based on

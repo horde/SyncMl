@@ -1,10 +1,11 @@
 <?php
+
 /**
  * Generic SQL based Horde_SyncMl Backend.
  *
  * This can be used as a starting point for a custom backend implementation.
  *
- * Copyright 2006-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2006-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -110,19 +111,19 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
     {
         $database = $this->normalize($databaseURI);
 
-        switch($database) {
-        case 'tasks':
-        case 'calendar':
-        case 'notes':
-        case 'contacts':
-        case 'events':
-        case 'memo':
-            return true;
+        switch ($database) {
+            case 'tasks':
+            case 'calendar':
+            case 'notes':
+            case 'contacts':
+            case 'events':
+            case 'memo':
+                return true;
 
-        default:
-            $this->logMessage('Invalid database ' . $database
-                              . '. Try tasks, calendar, notes or contacts.', 'ERR');
-            return false;
+            default:
+                $this->logMessage('Invalid database ' . $database
+                                  . '. Try tasks, calendar, notes or contacts.', 'ERR');
+                return false;
         }
     }
 
@@ -143,11 +144,16 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
      *
      * @return mixed  True on success or a PEAR_Error object.
      */
-    public function getServerChanges($databaseURI, $from_ts, $to_ts, &$adds, &$mods,
-                              &$dels)
-    {
+    public function getServerChanges(
+        $databaseURI,
+        $from_ts,
+        $to_ts,
+        &$adds,
+        &$mods,
+        &$dels
+    ) {
         $database = $this->normalize($databaseURI);
-        $adds = $mods = $dels = array();
+        $adds = $mods = $dels = [];
 
         // Handle additions:
         $data = $this->_db->queryAll(
@@ -159,7 +165,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . ' AND syncml_created_ts >= '
             . $this->_db->quote($from_ts, 'integer')
             . ' AND syncml_created_ts < '
-            . $this->_db->quote($to_ts, 'integer'));
+            . $this->_db->quote($to_ts, 'integer')
+        );
         if ($this->_checkForError($data)) {
             return $data;
         }
@@ -184,19 +191,20 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             // these.
             $data = $this->_db->queryAll(
                 'SELECT syncml_id, syncml_modified_ts from syncml_data '
-                .'WHERE syncml_db = '
+                . 'WHERE syncml_db = '
                 . $this->_db->quote($database, 'text')
                 . ' AND syncml_uid = '
                 . $this->_db->quote($this->_user, 'text')
                 . ' AND syncml_modified_ts >= '
                 . $this->_db->quote($from_ts, 'integer')
                 . ' AND syncml_modified_ts < '
-                . $this->_db->quote($to_ts, 'integer'));
+                . $this->_db->quote($to_ts, 'integer')
+            );
             if ($this->_checkForError($data)) {
                 return $data;
             }
 
-            foreach($data as $d) {
+            foreach ($data as $d) {
                 // Only the server needs to check the change timestamp do
                 // identify client-sent changes.
                 if ($this->_backendMode == Horde_SyncMl_Backend::MODE_SERVER) {
@@ -207,7 +215,9 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
                         // Change was done by us upon request of client, don't
                         // mirror that back to the client.
                         $this->logMessage(
-                            "Changed on server after sent from client: $suid ignored", 'DEBUG');
+                            "Changed on server after sent from client: $suid ignored",
+                            'DEBUG'
+                        );
                         continue;
                     }
                     $mods[$suid] = $this->_getCuid($databaseURI, $suid);
@@ -229,7 +239,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             'SELECT syncml_id from syncml_data WHERE syncml_db = '
             . $this->_db->quote($database, 'text')
             . ' AND syncml_uid = '
-            . $this->_db->quote($this->_user, 'text'));
+            . $this->_db->quote($this->_user, 'text')
+        );
         if ($this->_checkForError($data)) {
             return $data;
         }
@@ -243,7 +254,7 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
         }
 
         if ($from_ts > 0) {
-            foreach($data as $suid) {
+            foreach ($data as $suid) {
                 // Only the server needs to handle the cuid suid map:
                 if ($this->_backendMode == Horde_SyncMl_Backend::MODE_SERVER) {
                     $dels[$suid] = $this->_getCuid($databaseURI, $suid);
@@ -281,7 +292,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . ' AND syncml_uid = '
             . $this->_db->quote($this->_user, 'text')
             . ' AND syncml_id = '
-            . $this->_db->quote($suid, 'text'));
+            . $this->_db->quote($suid, 'text')
+        );
     }
 
     /**
@@ -317,14 +329,15 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . $this->_db->quote($contentType, 'text') . ','
             . $this->_db->quote($created_ts, 'integer') . ','
             . $this->_db->quote($created_ts, 'integer')
-            . ')');
+            . ')'
+        );
         if ($this->_checkForError($r)) {
             return $r;
         }
 
         // Only the server needs to handle the cuid suid map:
         if ($this->_backendMode == Horde_SyncMl_Backend::MODE_SERVER) {
-           $this->createUidMap($databaseURI, $cuid, $suid, $created_ts);
+            $this->createUidMap($databaseURI, $cuid, $suid, $created_ts);
         }
     }
 
@@ -367,7 +380,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
                 . ' AND syncml_uid = '
                 . $this->_db->quote($this->_user, 'text')
                 . ' AND syncml_id = '
-                . $this->_db->quote($suid, 'text'));
+                . $this->_db->quote($suid, 'text')
+            );
             if ($this->_checkForError($r)) {
                 return $r;
             }
@@ -418,7 +432,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
                 . ' AND syncml_uid = '
                 . $this->_db->quote($this->_user, 'text')
                 . ' AND syncml_id = '
-                . $this->_db->quote($suid, 'text'));
+                . $this->_db->quote($suid, 'text')
+            );
             if ($this->_checkForError($r)) {
                 return $r;
             }
@@ -452,23 +467,24 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
      */
     protected function _checkAuthentication($username, $password)
     {
-            // Empty passwords result in errors for some authentication
-            // backends, don't call the backend in this case.
-            if ($pwd === '') {
-                return false;
-            }
-            $r = $this->_db->queryOne(
-                'SELECT syncml_uid FROM syncml_uids'
-                . ' WHERE syncml_uid = '
-                . $this->_db->quote($username, 'text')
-                . ' AND syncml_password = '
-                . $this->_db->quote($pwd, 'text'));
-            $this->_checkForError($r);
-
-            if ($r === $username) {
-                return $username;
-            }
+        // Empty passwords result in errors for some authentication
+        // backends, don't call the backend in this case.
+        if ($pwd === '') {
             return false;
+        }
+        $r = $this->_db->queryOne(
+            'SELECT syncml_uid FROM syncml_uids'
+            . ' WHERE syncml_uid = '
+            . $this->_db->quote($username, 'text')
+            . ' AND syncml_password = '
+            . $this->_db->quote($pwd, 'text')
+        );
+        $this->_checkForError($r);
+
+        if ($r === $username) {
+            return $username;
+        }
+        return false;
     }
 
     /**
@@ -504,9 +520,11 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
      * @param string $serverAnchorNext  The anchor as used internally by the
      *                                  server.
      */
-    public function writeSyncAnchors($databaseURI, $clientAnchorNext,
-                              $serverAnchorNext)
-    {
+    public function writeSyncAnchors(
+        $databaseURI,
+        $clientAnchorNext,
+        $serverAnchorNext
+    ) {
         $database = $this->normalize($databaseURI);
 
         // Check if entry exists. If not insert, otherwise update.
@@ -520,7 +538,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
                 . $this->_db->quote($this->_user, 'text') . ', '
                 . $this->_db->quote($clientAnchorNext, 'text') . ', '
                 . $this->_db->quote($serverAnchorNext, 'text')
-                . ')');
+                . ')'
+            );
         } else {
             $r = $this->_db->exec(
                 'UPDATE syncml_anchors '
@@ -533,7 +552,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
                 . ' AND syncml_db = '
                 . $this->_db->quote($database, 'text')
                 . ' AND syncml_uid = '
-                . $this->_db->quote($this->_user, 'text'));
+                . $this->_db->quote($this->_user, 'text')
+            );
         }
         if ($this->_checkForError($r)) {
             return $r;
@@ -565,14 +585,15 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . ' AND syncml_db = '
             . $this->_db->quote($database, 'text')
             . ' AND syncml_uid = '
-            . $this->_db->quote($this->_user, 'text'));
+            . $this->_db->quote($this->_user, 'text')
+        );
         $this->_checkForError($r);
 
         if (!is_array($r)) {
             return false;
         }
 
-        return array($r[0], $r[1]);
+        return [$r[0], $r[1]];
     }
 
     /**
@@ -610,7 +631,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
                 . $this->_db->quote($cuid, 'text') . ', '
                 . $this->_db->quote($suid, 'text') . ', '
                 . $this->_db->quote($timestamp, 'integer')
-                . ')');
+                . ')'
+            );
         } else {
             $r = $this->_db->exec(
                 'UPDATE syncml_map SET syncml_suid = '
@@ -624,7 +646,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
                 . ' AND syncml_uid = '
                 . $this->_db->quote($this->_user, 'text')
                 . ' AND syncml_cuid = '
-                . $this->_db->quote($cuid, 'text'));
+                . $this->_db->quote($cuid, 'text')
+            );
         }
         if ($this->_checkForError($r)) {
             return $r;
@@ -657,7 +680,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . ' AND syncml_uid = '
             . $this->_db->quote($this->_user, 'text')
             . ' AND syncml_cuid = '
-            . $this->_db->quote($cuid, 'text'));
+            . $this->_db->quote($cuid, 'text')
+        );
         $this->_checkForError($r);
 
         if (!empty($r)) {
@@ -691,7 +715,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . ' AND syncml_uid = '
             . $this->_db->quote($this->_user, 'text')
             . ' AND syncml_suid = '
-            . $this->_db->quote($suid, 'text'));
+            . $this->_db->quote($suid, 'text')
+        );
 
         $this->_checkForError($r);
 
@@ -736,7 +761,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . ' AND syncml_uid = '
             . $this->_db->quote($this->_user, 'text')
             . ' AND syncml_suid = '
-            . $this->_db->quote($suid, 'text'));
+            . $this->_db->quote($suid, 'text')
+        );
         $this->_checkForError($r);
 
         if (!empty($r)) {
@@ -768,7 +794,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . ' AND syncml_db = '
             . $this->_db->quote($database, 'text')
             . ' AND syncml_uid = '
-            . $this->_db->quote($this->_user, 'text'));
+            . $this->_db->quote($this->_user, 'text')
+        );
         if ($this->_checkForError($r)) {
             return $r;
         }
@@ -780,7 +807,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . ' AND syncml_db = '
             . $this->_db->quote($database, 'text')
             . ' AND syncml_uid = '
-            . $this->_db->quote($this->_user, 'text'));
+            . $this->_db->quote($this->_user, 'text')
+        );
         if ($this->_checkForError($r)) {
             return $r;
         }
@@ -844,7 +872,7 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
     {
         $database = $this->normalize($databaseURI);
         if (!is_array($currentSuids)) {
-            $currentSuids = array();
+            $currentSuids = [];
         }
 
         $this->logMessage('_trackDeletes() with ' . count($currentSuids)
@@ -857,7 +885,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . ' AND syncml_db = '
             . $this->_db->quote($database, 'text')
             . ' AND syncml_uid = '
-            . $this->_db->quote($this->_user, 'text'));
+            . $this->_db->quote($this->_user, 'text')
+        );
         if ($this->_checkForError($r)) {
             return $r;
         }
@@ -869,7 +898,7 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
         if (is_array($r)) {
             $prevSuids = array_flip($r);
         } else {
-            $prevSuids = array();
+            $prevSuids = [];
         }
 
         foreach ($currentSuids as $suid) {
@@ -889,7 +918,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
                     . $this->_db->quote($database, 'text') . ', '
                     . $this->_db->quote($this->_user, 'text') . ', '
                     . $this->_db->quote($suid, 'text')
-                    . ')');
+                    . ')'
+                );
                 if ($this->_checkForError($r)) {
                     return $r;
                 }
@@ -934,7 +964,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . ' AND syncml_uid = '
             . $this->_db->quote($this->_user, 'text')
             . ' AND syncml_suid = '
-            . $this->_db->quote($suid, 'text'));
+            . $this->_db->quote($suid, 'text')
+        );
         if ($this->_checkForError($r)) {
             return $r;
         }
@@ -963,7 +994,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             'INSERT INTO syncml_uids (syncml_uid, syncml_password)'
             . ' VALUES ('
             . $this->_db->quote($user, 'text') . ', '
-            . $this->_db->quote($pwd, 'text') . ')');
+            . $this->_db->quote($pwd, 'text') . ')'
+        );
         $this->_checkForError($r);
     }
 
@@ -1033,7 +1065,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . $this->_db->quote($contentType, 'text') . ', '
             . $this->_db->quote($created_ts, 'integer') . ', '
             . $this->_db->quote($created_ts, 'integer')
-            . ')');
+            . ')'
+        );
         if ($this->_checkForError($r)) {
             return $r;
         }
@@ -1058,9 +1091,13 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
      *
      * @return string  PEAR_Error or suid of modified entry.
      */
-    public function replaceEntry_backend($user, $databaseURI, $content, $contentType,
-                                  $suid)
-    {
+    public function replaceEntry_backend(
+        $user,
+        $databaseURI,
+        $content,
+        $contentType,
+        $suid
+    ) {
         $database = $this->normalize($databaseURI);
         $modified_ts = $this->getCurrentTimeStamp();
 
@@ -1078,7 +1115,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . ' AND syncml_uid = '
             . $this->_db->quote($user, 'text')
             . ' AND syncml_id = '
-            . $this->_db->quote($suid, 'text'));
+            . $this->_db->quote($suid, 'text')
+        );
         if ($this->_checkForError($r)) {
             return $r;
         }
@@ -1112,7 +1150,8 @@ class Horde_SyncMl_Backend_Sql extends Horde_SyncMl_Backend
             . ' AND syncml_uid = '
             . $this->_db->quote($user, 'text')
             . ' AND syncml_id = '
-            . $this->_db->quote($suid, 'text'));
+            . $this->_db->quote($suid, 'text')
+        );
         if ($this->_checkForError($r)) {
             return false;
         }

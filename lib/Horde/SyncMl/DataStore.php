@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The Horde_SyncMl_DataStore class describes one of the possible datastores
  * (i.e. databases) of the device.
@@ -6,7 +7,7 @@
  * Most important attributes are the preferred MIME Types for sending and
  * receiving data for this datastore: $Tx_Pref and $Rx_Pref.
  *
- * Copyright 2005-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2005-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -48,7 +49,7 @@ class Horde_SyncMl_DataStore
      *
      * @var array
      */
-    public $Rx_Pref = array();
+    public $Rx_Pref = [];
 
     /**
      * The supported types and versions of a content type received by the
@@ -59,7 +60,7 @@ class Horde_SyncMl_DataStore
      *
      * @var array
      */
-    public $Rx = array();
+    public $Rx = [];
 
     /**
      * The preferred types and versions of a content type transmitted by the
@@ -70,7 +71,7 @@ class Horde_SyncMl_DataStore
      *
      * @var array
      */
-    public $Tx_Pref = array();
+    public $Tx_Pref = [];
 
     /**
      * The supported types and versions of a content type transmitted by the
@@ -81,7 +82,7 @@ class Horde_SyncMl_DataStore
      *
      * @var array
      */
-    public $Tx = array();
+    public $Tx = [];
 
     /**
      * The maximum memory and item identifier for the datastore.
@@ -98,7 +99,7 @@ class Horde_SyncMl_DataStore
      *
      * @var array
      */
-    public $SyncCap = array();
+    public $SyncCap = [];
 
     /**
      * Returns the preferred content type the client wants to receive.

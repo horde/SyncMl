@@ -1,9 +1,10 @@
 <?php
+
 /**
  * The Horde_SyncMl_Device_Synthesis:: class provides functionality that is
  * specific to the Synthesis.ch SyncML clients.
  *
- * Copyright 2005-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2005-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -31,11 +32,11 @@ class Horde_SyncMl_Device_Synthesis extends Horde_SyncMl_Device
      */
     public function convertServer2Client($content, $contentType, $database)
     {
-        list($content, $contentType, $encodingType) =
-            parent::convertServer2Client($content, $contentType, $database);
+        [$content, $contentType, $encodingType]
+            = parent::convertServer2Client($content, $contentType, $database);
 
         $di = $GLOBALS['backend']->state->deviceInfo;
-        if (stristr($di->Mod,'palm') === false) {
+        if (stristr($di->Mod, 'palm') === false) {
             // Some special priority handling is required. Synthesis uses
             // 1 (high), 2 (medium), 3(low), at least for my windows mobile device.
             // convert these to valid priority settings:
@@ -44,17 +45,24 @@ class Horde_SyncMl_Device_Synthesis extends Horde_SyncMl_Device
             $content = preg_replace('/(\r\n|\r|\n)PRIORITY:[4-9](\r\n|\r|\n)/', '\1PRIORITY:3\2', $content, 1);
         }
         // Windows Mobile also expects DUE DATES like DUE:20060419T000000
-        if (preg_match('/(\r\n|\r|\n)DUE:(........T......Z)(\r\n|\r|\n)/',
-                $content,$m)) {
+        if (preg_match(
+            '/(\r\n|\r|\n)DUE:(........T......Z)(\r\n|\r|\n)/',
+            $content,
+            $m
+        )) {
             $m[2] = $this->UTC2LocalDate($m[2]);
-            $content = preg_replace('/(\r\n|\r|\n)DUE:(........T......Z)(\r\n|\r|\n)/',
-                '\1DUE:' . $m[2] . '\3', $content, 1);
+            $content = preg_replace(
+                '/(\r\n|\r|\n)DUE:(........T......Z)(\r\n|\r|\n)/',
+                '\1DUE:' . $m[2] . '\3',
+                $content,
+                1
+            );
         }
 
         $l = "\noutput converted for client ($contentType):\n" . $content . "\n";
         $GLOBALS['backend']->logFile(Horde_SyncMl_Backend::LOGFILE_DATA, $l);
 
-        return array($content, $contentType, $encodingType);
+        return [$content, $contentType, $encodingType];
     }
 
     /**
@@ -68,25 +76,34 @@ class Horde_SyncMl_Device_Synthesis extends Horde_SyncMl_Device
      */
     public function convertClient2Server($content, $contentType)
     {
-        list($content, $contentType) =
-            parent::convertClient2Server($content, $contentType);
+        [$content, $contentType]
+            = parent::convertClient2Server($content, $contentType);
 
         $di = $GLOBALS['backend']->state->deviceInfo;
         if (stristr($di->Mod, 'palm') === false) {
             // Some special priority handling is required. Synthesis uses 1
             // (high), 2 (medium), 3(low), at least for my windows mobile
             // device.  convert these to valid priority settings:
-            $content = preg_replace('/(\r\n|\r|\n)PRIORITY:3(\r\n|\r|\n)/',
-                                    '\1PRIORITY:5\2', $content, 1);
-            $content = preg_replace('/(\r\n|\r|\n)PRIORITY:2(\r\n|\r|\n)/',
-                                    '\1PRIORITY:3\2', $content, 1);
+            $content = preg_replace(
+                '/(\r\n|\r|\n)PRIORITY:3(\r\n|\r|\n)/',
+                '\1PRIORITY:5\2',
+                $content,
+                1
+            );
+            $content = preg_replace(
+                '/(\r\n|\r|\n)PRIORITY:2(\r\n|\r|\n)/',
+                '\1PRIORITY:3\2',
+                $content,
+                1
+            );
         }
 
         $GLOBALS['backend']->logFile(
             Horde_SyncMl_Backend::LOGFILE_DATA,
-            "\ninput converted for server ($contentType):\n$content\n");
+            "\ninput converted for server ($contentType):\n$content\n"
+        );
 
-        return array($content, $contentType);
+        return [$content, $contentType];
 
     }
 

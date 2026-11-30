@@ -1,5 +1,6 @@
 #!/usr/bin/env php
 <?php
+
 /**
  * Script to test individual SyncML messages.
  *
@@ -9,7 +10,7 @@
  * message. Its purpose is to make sure that SyncML messages are correctly and
  * completely parsed and distributed into the business logic.
  *
- * Copyright 2009-2017 Horde LLC (http://www.horde.org/)
+ * Copyright 2009-2026 Horde LLC (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -31,9 +32,7 @@ class Backend extends Horde_SyncMl_Backend
         $this->_logtext = '';
     }
 
-    public function logFile()
-    {
-    }
+    public function logFile() {}
 
     protected function _checkAuthentication($username)
     {
@@ -70,13 +69,13 @@ if ($argc != 2) {
     die('Usage: ' . basename($argv[0]) . " syncml_client_nn.[wb]xml\n");
 }
 
-$backend = new Backend(array());
+$backend = new Backend([]);
 $sync = new Horde_SyncMl_ContentHandler();
 $sync->debug = true;
 $sync->process(file_get_contents($argv[1]), strpos($argv[1], '.wbxml') ? 'application/vnd.syncml+wbxml' : 'application/vnd.syncml');
 $output = $sync->getOutput();
 if (function_exists('tidy_repair_string')) {
-    $output = tidy_repair_string($output, array('indent' => true, 'input-xml' => true, 'output-xml' => true));
+    $output = tidy_repair_string($output, ['indent' => true, 'input-xml' => true, 'output-xml' => true]);
 }
 echo $output, "\n";
 @session_destroy();
